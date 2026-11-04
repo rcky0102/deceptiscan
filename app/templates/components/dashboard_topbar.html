@@ -1,0 +1,39 @@
+<header class="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-cyan/10 bg-ink/75 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+    <button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-cyan/15 bg-azure/10 text-[#A9C7E6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan lg:hidden" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open sidebar">
+        <svg class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3 5.5h14M3 10h14M3 14.5h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+    </button>
+
+    <div class="min-w-0">
+        <p class="text-[0.6rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Workspace</p>
+        <p class="truncate font-display text-[0.92rem] font-semibold text-[#EAF5FF]">Threat overview</p>
+    </div>
+
+    <div class="ml-auto flex items-center gap-2 sm:gap-3">
+        <label class="relative hidden sm:block" for="assessment-search">
+            <span class="sr-only">Search assessments</span>
+            <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5E7593]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/>
+                <path d="m15.4 15.4 4.1 4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input class="h-9 w-44 rounded-lg border border-cyan/10 bg-[#061125]/60 pr-3 pl-9 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15 lg:w-56" id="assessment-search" type="search" placeholder="Search assessments" autocomplete="off">
+        </label>
+
+        <button class="relative grid h-9 w-9 place-items-center rounded-lg border border-cyan/10 bg-azure/10 text-[#8FA9C6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" aria-label="Notifications">
+            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                <path d="M10 18.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <span class="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-high shadow-[0_0_6px_rgba(255,95,126,0.9)]" aria-hidden="true"></span>
+        </button>
+
+        <div class="flex items-center gap-2.5 border-l border-cyan/10 pl-2 sm:pl-3">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-cyan/25 bg-azure/20 font-display text-[0.68rem] font-bold text-[#B9EEFF]">{{ user.initials }}</span>
+            <div class="hidden md:block">
+                <p class="max-w-[120px] truncate text-[0.78rem] font-semibold text-[#EAF5FF]">{{ user.name }}</p>
+                <p class="max-w-[140px] truncate text-[0.64rem] text-[#6F87A6]">{{ user.email }}</p>
+            </div>
+        </div>
+    </div>
+</header>

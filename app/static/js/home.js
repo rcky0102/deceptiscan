@@ -11,37 +11,45 @@
     const header = document.getElementById("site-header");
     const navToggle = document.getElementById("nav-toggle");
     const navLinks = document.getElementById("nav-links");
+    const navSpans = navToggle.querySelectorAll("span");
+
+    const HEADER_SOLID = ["bg-ink/80", "backdrop-blur-xl", "border-white/10"];
+    let navOpen = false;
 
     const setHeaderState = () => {
-        header.classList.toggle("is-scrolled", window.scrollY > 8);
+        const solid = window.scrollY > 8 || navOpen;
+        HEADER_SOLID.forEach((name) => header.classList.toggle(name, solid));
+        header.classList.toggle("border-transparent", !solid);
     };
 
     setHeaderState();
     window.addEventListener("scroll", setHeaderState, { passive: true });
 
-    const closeNav = () => {
-        navLinks.classList.remove("is-open");
-        header.classList.remove("is-open");
-        navToggle.setAttribute("aria-expanded", "false");
+    const setNavOpen = (open) => {
+        navOpen = open;
+        navLinks.classList.toggle("hidden", !open);
+        navLinks.classList.toggle("flex", open);
+        navToggle.setAttribute("aria-expanded", String(open));
+
+        navSpans[0].classList.toggle("translate-y-[6.5px]", open);
+        navSpans[0].classList.toggle("rotate-45", open);
+        navSpans[1].classList.toggle("opacity-0", open);
+        navSpans[2].classList.toggle("-translate-y-[6.5px]", open);
+        navSpans[2].classList.toggle("-rotate-45", open);
+
+        setHeaderState();
     };
 
-    navToggle.addEventListener("click", () => {
-        const open = navLinks.classList.toggle("is-open");
-        header.classList.toggle("is-open", open);
-        navToggle.setAttribute("aria-expanded", String(open));
-    });
-
-    navLinks.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", closeNav);
-    });
+    navToggle.addEventListener("click", () => setNavOpen(!navOpen));
+    navLinks.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavOpen(false)));
 
     document.addEventListener("click", (event) => {
-        if (header.contains(event.target)) return;
-        if (navLinks.classList.contains("is-open")) closeNav();
+        if (header.contains(event.target) || !navOpen) return;
+        setNavOpen(false);
     });
 
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeNav();
+        if (event.key === "Escape" && navOpen) setNavOpen(false);
     });
 
     /* ---------- Scroll reveal ---------- */
@@ -53,7 +61,7 @@
             (entries) => {
                 entries.forEach((entry) => {
                     if (!entry.isIntersecting) return;
-                    entry.target.classList.add("is-visible");
+                    entry.target.classList.add("animate-rise", "motion-reduce:animate-none");
                     revealObserver.unobserve(entry.target);
                 });
             },
@@ -61,26 +69,34 @@
         );
 
         revealItems.forEach((item) => revealObserver.observe(item));
-    } else {
-        revealItems.forEach((item) => item.classList.add("is-visible"));
     }
 
     /* ---------- Active navigation link ---------- */
 
+    const NAV_ACTIVE = ["bg-azure/20", "text-[#DFF6FF]", "ring-1", "ring-inset", "ring-cyan/15"];
     const navLinkMap = new Map();
+
     document.querySelectorAll(".nav-link").forEach((link) => {
-        const id = link.getAttribute("href");
-        if (id && id.startsWith("#")) navLinkMap.set(id.slice(1), link);
+        const href = link.getAttribute("href");
+        if (href && href.startsWith("#")) navLinkMap.set(href.slice(1), link);
     });
+
+    const activateLink = (active) => {
+        navLinkMap.forEach((link) => {
+            const isActive = link === active;
+            NAV_ACTIVE.forEach((name) => link.classList.toggle(name, isActive));
+            link.classList.toggle("text-[#9DB3D0]", !isActive);
+            if (isActive) link.classList.remove("text-[#9DB3D0]");
+        });
+    };
 
     if ("IntersectionObserver" in window && navLinkMap.size) {
         const sectionObserver = new IntersectionObserver(
             (entries) => {
                 entries.forEach((entry) => {
                     if (!entry.isIntersecting) return;
-                    navLinkMap.forEach((link) => link.classList.remove("is-active"));
                     const active = navLinkMap.get(entry.target.id);
-                    if (active) active.classList.add("is-active");
+                    if (active) activateLink(active);
                 });
             },
             { rootMargin: "-45% 0px -50% 0px", threshold: 0 }
@@ -159,8 +175,6 @@
         dhl: "DHL", fedex: "FedEx", ups: "UPS", usps: "USPS", irs: "IRS"
     };
 
-    const brandLabel = (brand) => BRAND_LABELS[brand] || titleCase(brand);
-
     const LEET_MAP = {
         "0": "o", "1": "l", "3": "e", "4": "a", "5": "s",
         "7": "t", "8": "b", "9": "g", "@": "a", "$": "s"
@@ -179,6 +193,8 @@
         domains.some((domain) => host === domain || host.endsWith("." + domain));
 
     const titleCase = (value) => value.charAt(0).toUpperCase() + value.slice(1);
+
+    const brandLabel = (brand) => BRAND_LABELS[brand] || titleCase(brand);
 
     function parseInput(raw) {
         const value = String(raw || "").trim();
@@ -218,7 +234,6 @@
         const host = url.hostname.toLowerCase();
         const parts = host.split(".");
         const tld = parts[parts.length - 1];
-        const registrable = parts.slice(-2).join(".");
         const pathAndQuery = url.pathname + url.search;
         const normalizedHost = deLeet(host.replace(/^www\./, ""));
         const normalizedPath = deLeet(pathAndQuery.toLowerCase());
@@ -283,11 +298,10 @@
         );
 
         if (keywordHits.length) {
-            const weightDetail = keywordHits.slice(0, 5).join(", ");
             add(
                 "medium",
                 keywordHits.length > 1 ? "Credential keyword cluster" : "Credential keyword in URL",
-                weightDetail
+                keywordHits.slice(0, 5).join(", ")
             );
         }
 
@@ -342,7 +356,7 @@
             add("low", "No encrypted transport", "The link uses HTTP instead of HTTPS.");
         }
 
-        let score = Math.min(
+        const score = Math.min(
             100,
             signals.reduce((total, signal) => total + WEIGHTS[signal.severity], 0)
         );
@@ -387,6 +401,9 @@
     const scanForm = document.getElementById("scan");
     const urlInput = document.getElementById("url-input");
     const scanBtn = document.getElementById("scan-btn");
+    const scanLabel = scanBtn.querySelector(".btn-label");
+    const scanArrow = scanBtn.querySelector(".btn-arrow");
+    const scanSpinner = scanBtn.querySelector("[data-spinner]");
     const scanField = document.querySelector(".scan-field");
     const formStatus = document.getElementById("form-status");
     const analysisCard = document.getElementById("analysis-card");
@@ -398,7 +415,7 @@
     const riskSummary = document.getElementById("risk-summary");
     const signalCount = document.getElementById("signal-count");
     const signalList = document.getElementById("signal-list");
-    const navScan = document.querySelector('.nav-actions a[href="#scan"]');
+    const navScan = document.querySelector('a[href="#scan"]');
     const ctaScan = document.getElementById("cta-scan");
 
     const LEVELS = {
@@ -419,6 +436,33 @@
         }
     };
 
+    const PILL_BASE = "inline-flex items-center rounded-full border px-2.5 py-[5px] text-[0.65rem] font-bold tracking-[0.12em] uppercase";
+    const PILL_TONE = {
+        high: "border-high/35 bg-high/[0.13] text-[#FFB3C2]",
+        medium: "border-medium/30 bg-medium/10 text-[#FFD79A]",
+        low: "border-low/30 bg-low/10 text-[#9CF4D2]"
+    };
+
+    const SIGNAL_BASE = "signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5";
+    const DOT_BASE = "h-[7px] w-[7px] shrink-0 rounded-full";
+    const DOT_TONE = {
+        high: "bg-high shadow-[0_0_10px_rgba(255,95,126,0.8)]",
+        medium: "bg-medium shadow-[0_0_10px_rgba(255,194,75,0.7)]",
+        low: "bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.6)]",
+        safe: "bg-low shadow-[0_0_10px_rgba(59,227,164,0.6)]"
+    };
+
+    const BADGE_BASE = "shrink-0 rounded-[5px] border px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] uppercase not-italic";
+    const BADGE_TONE = {
+        high: "border-high/25 bg-high/10 text-[#FFB3C2]",
+        medium: "border-medium/25 bg-medium/10 text-[#FFD79A]",
+        low: "border-cyan/25 bg-cyan/10 text-[#9DDEF6]",
+        safe: "border-low/25 bg-low/10 text-[#9CF4D2]"
+    };
+
+    const COPY_TITLE = "truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal";
+    const COPY_DETAIL = "truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal";
+
     const SEVERITY_LABELS = { high: "High", medium: "Medium", low: "Low", safe: "Passed" };
     const SEVERITY_ORDER = { high: 0, medium: 1, low: 2, safe: 3 };
 
@@ -429,26 +473,28 @@
 
     function renderSignal(signal) {
         const item = document.createElement("li");
-        item.className = "signal-item";
+        item.className = SIGNAL_BASE;
         item.dataset.tone = signal.severity;
 
         const dot = document.createElement("span");
-        dot.className = "signal-dot";
+        dot.className = DOT_BASE + " " + DOT_TONE[signal.severity];
         dot.setAttribute("aria-hidden", "true");
 
         const copy = document.createElement("span");
-        copy.className = "signal-copy";
+        copy.className = "flex min-w-0 flex-1 flex-col gap-0.5";
 
         const title = document.createElement("strong");
+        title.className = COPY_TITLE;
         title.textContent = signal.title;
 
         const detail = document.createElement("span");
+        detail.className = COPY_DETAIL;
         detail.textContent = signal.detail;
 
         copy.append(title, detail);
 
         const badge = document.createElement("em");
-        badge.className = "signal-badge";
+        badge.className = BADGE_BASE + " " + BADGE_TONE[signal.severity];
         badge.textContent = SEVERITY_LABELS[signal.severity] || "Info";
 
         item.append(dot, copy, badge);
@@ -483,6 +529,7 @@
 
         riskPill.textContent = meta.label;
         riskPill.dataset.tone = result.level;
+        riskPill.className = PILL_BASE + " " + PILL_TONE[result.level];
         riskSummary.textContent = meta.summary;
 
         signalCount.textContent = result.riskCount
@@ -491,22 +538,39 @@
 
         signalList.replaceChildren(...shown.map(renderSignal));
 
-        analysisCard.classList.remove("is-scanning");
         analysisTag.textContent = "Live demo";
     }
 
+    function setCardScanning(scanning) {
+        analysisCard.classList.toggle("border-cyan/40", scanning);
+        analysisCard.classList.toggle("border-cyan/15", !scanning);
+        analysisTag.textContent = scanning ? "Scanning" : "Live demo";
+    }
+
+    function setScanLoading(loading) {
+        scanBtn.disabled = loading;
+        scanLabel.textContent = loading ? "Analyzing" : "Analyze URL";
+        scanSpinner.classList.toggle("hidden", !loading);
+        scanArrow.classList.toggle("hidden", loading);
+    }
+
+    const FIELD_ERROR = ["border-high/65!", "ring-4", "ring-high/10!", "animate-shake"];
+
     function showError(message) {
         formStatus.textContent = message;
-        formStatus.classList.add("is-error");
-        scanField.classList.add("is-invalid");
-        analysisCard.classList.remove("is-scanning");
-        analysisTag.textContent = "Live demo";
+        formStatus.classList.remove("text-cyan");
+        formStatus.classList.add("text-high");
+        scanField.classList.remove("border-cyan/20");
+        FIELD_ERROR.forEach((name) => scanField.classList.add(name));
+        setCardScanning(false);
     }
 
     function clearStatus() {
         formStatus.textContent = "";
-        formStatus.classList.remove("is-error");
-        scanField.classList.remove("is-invalid");
+        formStatus.classList.remove("text-high");
+        formStatus.classList.add("text-cyan");
+        scanField.classList.add("border-cyan/20");
+        FIELD_ERROR.forEach((name) => scanField.classList.remove(name));
     }
 
     let scanToken = 0;
@@ -516,9 +580,7 @@
 
         if (!parsed) {
             scanToken += 1;
-            scanBtn.classList.remove("is-loading");
-            scanBtn.querySelector(".btn-label").textContent = "Analyze URL";
-            scanBtn.disabled = false;
+            setScanLoading(false);
             showError("Enter a valid domain or URL, e.g. example.com/login");
             return;
         }
@@ -528,19 +590,15 @@
         const token = ++scanToken;
         const result = analyze(parsed);
 
-        scanBtn.classList.add("is-loading");
-        scanBtn.querySelector(".btn-label").textContent = "Analyzing";
-        scanBtn.disabled = true;
-        analysisCard.classList.add("is-scanning");
-        analysisTag.textContent = "Scanning";
+        setScanLoading(true);
+        setCardScanning(true);
 
         window.setTimeout(() => {
             if (token !== scanToken) return;
 
             render(result);
-            scanBtn.classList.remove("is-loading");
-            scanBtn.querySelector(".btn-label").textContent = "Analyze URL";
-            scanBtn.disabled = false;
+            setScanLoading(false);
+            setCardScanning(false);
         }, 420);
     }
 
@@ -553,7 +611,7 @@
 
     if (urlInput) {
         urlInput.addEventListener("input", () => {
-            if (scanField.classList.contains("is-invalid")) clearStatus();
+            if (scanField.classList.contains("border-high/65")) clearStatus();
         });
     }
 
@@ -574,7 +632,13 @@
         }, 420);
     }
 
-    if (navScan) navScan.addEventListener("click", () => window.setTimeout(() => urlInput && urlInput.focus({ preventScroll: true }), 420));
+    if (navScan) {
+        navScan.addEventListener("click", () => {
+            window.setTimeout(() => {
+                if (urlInput) urlInput.focus({ preventScroll: true });
+            }, 420);
+        });
+    }
     if (ctaScan) ctaScan.addEventListener("click", focusScanner);
 
     /* Render the default example immediately so the card is coherent. */

@@ -3,29 +3,34 @@
 {% block title %}DeceptiScan — See the threat before you click{% endblock %}
 
 {% block content %}
-<section class="hero" id="overview">
-    <div class="hero-grid-bg" aria-hidden="true"></div>
-    <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
-    <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+<section class="relative overflow-hidden pt-12 lg:pt-16" id="overview">
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 opacity-70 [background-image:linear-gradient(rgba(127,227,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(127,227,255,0.045)_1px,transparent_1px)] [background-size:54px_54px] [mask-image:radial-gradient(ellipse_70%_65%_at_72%_32%,#000_0%,transparent_72%)]"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute -top-[180px] -right-[100px] h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(8,124,167,0.42),transparent_68%)] blur-[90px]"></div>
+    <div aria-hidden="true" class="pointer-events-none absolute -bottom-[220px] -left-[160px] h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(16,43,86,0.8),transparent_70%)] blur-[90px]"></div>
 
-    <div class="container hero-layout">
-        <div class="hero-copy">
-            <span class="eyebrow">
-                <span class="pulse-dot" aria-hidden="true"></span>
+    <div class="relative mx-auto grid w-full max-w-[1228px] grid-cols-1 items-center gap-12 px-4 pb-14 sm:px-6 lg:grid-cols-[1.04fr_0.96fr] lg:gap-16 lg:pb-[70px]">
+        <div class="animate-rise motion-reduce:animate-none">
+            <span class="inline-flex items-center gap-2.5 rounded-full border border-cyan/25 bg-azure/10 px-3.5 py-[7px] text-[0.76rem] font-semibold tracking-[0.1em] text-[#A9E9FF] uppercase whitespace-nowrap">
+                <span class="relative flex h-[7px] w-[7px]">
+                    <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan opacity-60"></span>
+                    <span class="relative inline-flex h-[7px] w-[7px] rounded-full bg-cyan"></span>
+                </span>
                 Heuristic threat analysis
             </span>
 
-            <h1>Detect deception<br>before the <span class="grad-text">click.</span></h1>
+            <h1 class="mt-[22px] mb-5 font-display text-[clamp(2.9rem,5.3vw,4.55rem)] font-bold leading-[1.02] tracking-[-0.045em] text-[#F5FAFF]">
+                Detect deception<br>before the <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">click.</span>
+            </h1>
 
-            <p class="lede">
+            <p class="max-w-[545px] text-[1.04rem] leading-[1.72] text-muted">
                 DeceptiScan inspects domains and URLs for lookalike patterns, phishing cues,
                 and structural red flags — then explains every risk score in language you can act on.
             </p>
 
-            <form class="scan-form" id="scan" novalidate>
-                <div class="scan-field">
-                    <span class="field-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
+            <form class="mt-8" id="scan" novalidate>
+                <div class="scan-field flex flex-wrap items-center gap-2 rounded-2xl border border-cyan/20 bg-[#061125]/70 p-[7px] shadow-[0_20px_50px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md transition duration-300 focus-within:border-cyan/60 focus-within:ring-4 focus-within:ring-azure/20 sm:flex-nowrap">
+                    <span class="grid h-[42px] w-[42px] shrink-0 place-items-center text-[#5E93B4] max-[620px]:w-[34px]" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
                             <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="1.7"/>
                             <path d="m16.2 16.2 4.1 4.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                             <path d="M7.5 10.5h6M10.5 7.5v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
@@ -33,6 +38,7 @@
                     </span>
                     <label class="sr-only" for="url-input">Enter a domain or URL</label>
                     <input
+                        class="h-[46px] min-w-0 flex-1 bg-transparent px-1 text-base text-[#EAF6FF] outline-none placeholder:text-[#6C84A3] sm:text-[0.95rem]"
                         id="url-input"
                         name="url"
                         type="text"
@@ -42,102 +48,109 @@
                         spellcheck="false"
                         aria-describedby="scan-help"
                     >
-                    <button class="btn btn-primary scan-btn" id="scan-btn" type="submit">
+                    <button class="inline-flex w-full shrink-0 items-center justify-center gap-2.5 rounded-[11px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.9rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0 disabled:cursor-wait sm:w-auto" id="scan-btn" type="submit">
                         <span class="btn-label">Analyze URL</span>
-                        <svg class="btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <svg class="btn-arrow h-[18px] w-[18px] transition-transform duration-200" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                             <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
+                        <span class="hidden h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" data-spinner aria-hidden="true"></span>
                     </button>
                 </div>
-                <p class="scan-help" id="scan-help">
+                <p class="mt-2.5 flex min-h-5 flex-wrap items-center gap-2.5 px-0.5 text-[0.72rem] text-[#748BA9] sm:text-[0.76rem]" id="scan-help">
                     Instant heuristic preview · runs locally in your browser
-                    <span class="form-status" id="form-status" role="status" aria-live="polite"></span>
+                    <span class="form-status font-medium text-cyan" id="form-status" role="status" aria-live="polite"></span>
                 </p>
             </form>
 
-            <div class="samples" aria-label="Sample URLs">
-                <span>Try a sample</span>
-                <button class="chip" type="button" data-sample="paypa1-secure-login.com/verify/account">paypa1-secure-login.com</button>
-                <button class="chip" type="button" data-sample="http://192.168.4.21/account/update">192.168.4.21/account</button>
-                <button class="chip" type="button" data-sample="https://github.com/login">github.com/login</button>
+            <div class="mt-[22px] flex flex-wrap items-center gap-2" aria-label="Sample URLs">
+                <span class="mr-0.5 text-[0.68rem] font-semibold tracking-[0.12em] text-[#647C9B] uppercase">Try a sample</span>
+                <button class="rounded-lg border border-cyan/15 bg-[#0A1C37]/55 px-[11px] py-[7px] font-mono text-[0.72rem] text-[#A6C4E4] transition duration-200 hover:-translate-y-px hover:border-cyan/35 hover:bg-azure/15 hover:text-[#DFF6FF]" type="button" data-sample="paypa1-secure-login.com/verify/account">paypa1-secure-login.com</button>
+                <button class="rounded-lg border border-cyan/15 bg-[#0A1C37]/55 px-[11px] py-[7px] font-mono text-[0.72rem] text-[#A6C4E4] transition duration-200 hover:-translate-y-px hover:border-cyan/35 hover:bg-azure/15 hover:text-[#DFF6FF]" type="button" data-sample="http://192.168.4.21/account/update">192.168.4.21/account</button>
+                <button class="rounded-lg border border-cyan/15 bg-[#0A1C37]/55 px-[11px] py-[7px] font-mono text-[0.72rem] text-[#A6C4E4] transition duration-200 hover:-translate-y-px hover:border-cyan/35 hover:bg-azure/15 hover:text-[#DFF6FF]" type="button" data-sample="https://github.com/login">github.com/login</button>
             </div>
 
-            <dl class="hero-stats">
+            <dl class="mt-[38px] grid grid-cols-3 gap-5 border-t border-cyan/10 pt-6.5 sm:flex sm:flex-wrap sm:gap-10">
                 <div>
-                    <dt>18+</dt>
-                    <dd>Heuristic signals</dd>
+                    <dt class="font-display text-[1.3rem] leading-none font-bold tracking-[-0.03em] text-[#EAF8FF] sm:text-[1.55rem] max-[380px]:text-[1.15rem]">18+</dt>
+                    <dd class="mt-1.5 text-[0.63rem] font-medium tracking-[0.05em] text-[#7C93B1] uppercase sm:text-[0.72rem] sm:tracking-[0.08em]">Heuristic signals</dd>
                 </div>
                 <div>
-                    <dt>3</dt>
-                    <dd>Risk classifications</dd>
+                    <dt class="font-display text-[1.3rem] leading-none font-bold tracking-[-0.03em] text-[#EAF8FF] sm:text-[1.55rem] max-[380px]:text-[1.15rem]">3</dt>
+                    <dd class="mt-1.5 text-[0.63rem] font-medium tracking-[0.05em] text-[#7C93B1] uppercase sm:text-[0.72rem] sm:tracking-[0.08em]">Risk classifications</dd>
                 </div>
                 <div>
-                    <dt>0</dt>
-                    <dd>Black-box scores</dd>
+                    <dt class="font-display text-[1.3rem] leading-none font-bold tracking-[-0.03em] text-[#EAF8FF] sm:text-[1.55rem] max-[380px]:text-[1.15rem]">0</dt>
+                    <dd class="mt-1.5 text-[0.63rem] font-medium tracking-[0.05em] text-[#7C93B1] uppercase sm:text-[0.72rem] sm:tracking-[0.08em]">Black-box scores</dd>
                 </div>
             </dl>
         </div>
 
-        <aside class="analysis-card reveal" id="analysis-card" aria-label="Heuristic analysis preview">
-            <span class="card-orbit card-orbit-a" aria-hidden="true"></span>
-            <span class="card-orbit card-orbit-b" aria-hidden="true"></span>
+        <aside class="reveal relative overflow-hidden rounded-[26px] border border-cyan/15 bg-[radial-gradient(600px_300px_at_90%_-10%,rgba(8,124,167,0.28),transparent_65%),linear-gradient(160deg,rgba(16,43,86,0.66),rgba(5,13,29,0.94))] p-5 shadow-card backdrop-blur-xl transition-colors duration-300 sm:p-6" id="analysis-card" aria-label="Heuristic analysis preview">
+            <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/80 to-transparent"></span>
+            <span aria-hidden="true" class="pointer-events-none absolute -top-[170px] -right-[120px] h-[300px] w-[300px] rounded-full border border-cyan/10"></span>
+            <span aria-hidden="true" class="pointer-events-none absolute -top-[110px] -right-[62px] h-[180px] w-[180px] rounded-full border border-cyan/[0.08]"></span>
 
-            <div class="analysis-head">
-                <span class="analysis-title"><span class="live-dot" aria-hidden="true"></span> Heuristic preview</span>
-                <span class="analysis-tag">Live demo</span>
+            <div class="mb-4.5 flex items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-2.5 text-[0.76rem] font-semibold tracking-[0.11em] text-[#A9C7E6] uppercase">
+                    <span class="h-[7px] w-[7px] animate-pulse rounded-full bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.9)]" aria-hidden="true"></span>
+                    Heuristic preview
+                </span>
+                <span class="analysis-tag rounded-full border border-cyan/20 bg-azure/15 px-[9px] py-1 font-mono text-[0.62rem] tracking-[0.08em] text-[#8FE9FF] uppercase whitespace-nowrap">Live demo</span>
             </div>
 
-            <div class="url-strip">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <div class="flex items-center gap-2.5 rounded-xl border border-cyan/10 bg-[#030A18]/65 px-3.5 py-[13px] text-[#5A8FB0]">
+                <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.4 6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                     <path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                 </svg>
-                <span class="url-text" id="preview-url-text" title="paypa1-secure-login.com/verify/account">paypa1-secure-login.com/verify/account</span>
+                <span class="url-text truncate font-mono text-[0.76rem] text-[#8FB6D4]" id="preview-url-text" title="paypa1-secure-login.com/verify/account">paypa1-secure-login.com/verify/account</span>
             </div>
 
-            <div class="score-row">
-                <div class="score-ring" id="score-ring" style="--score: 63; --ring-color: var(--high);" role="img" aria-label="Risk score 63 out of 100">
-                    <div class="score-inner">
-                        <span class="score-value" id="score-value">63</span>
-                        <span class="score-max">/100</span>
+            <div class="flex items-center gap-[22px] py-6 pb-5 max-[380px]:flex-col max-[380px]:items-start">
+                <div class="grid h-32 w-32 shrink-0 place-items-center rounded-full bg-[conic-gradient(var(--ring-color)_calc(var(--score)*1%),rgba(127,227,255,0.09)_0)] shadow-[0_0_38px_-14px_var(--ring-color)] transition-shadow duration-300 max-[620px]:h-27 max-[620px]:w-27" id="score-ring" style="--score: 63; --ring-color: #FF5F7E;" role="img" aria-label="Risk score 63 out of 100">
+                    <div class="grid h-[calc(100%-14px)] w-[calc(100%-14px)] place-items-center rounded-full bg-[#081427] shadow-[inset_0_0_24px_rgba(0,0,0,0.55)]">
+                        <div class="flex items-baseline gap-px">
+                            <span class="font-display text-[2.3rem] leading-none font-bold tracking-[-0.04em] text-[#F2FAFF] max-[620px]:text-[1.95rem]" id="score-value">63</span>
+                            <span class="text-[0.72rem] text-[#7B93B2]">/100</span>
+                        </div>
                     </div>
                 </div>
-                <div class="score-copy">
-                    <span class="risk-pill" id="risk-pill" data-tone="high">High risk</span>
-                    <p class="score-summary" id="risk-summary">Brand impersonation paired with credential-harvesting keywords.</p>
-                    <span class="signal-count" id="signal-count">3 signals detected</span>
+                <div class="min-w-0">
+                    <span class="inline-flex items-center rounded-full border border-high/35 bg-high/[0.13] px-2.5 py-[5px] text-[0.65rem] font-bold tracking-[0.12em] text-[#FFB3C2] uppercase" id="risk-pill" data-tone="high">High risk</span>
+                    <p class="mt-2.5 mb-2 text-[0.8rem] leading-[1.55] text-[#B7CCE4] sm:text-[0.85rem]" id="risk-summary">Brand impersonation paired with credential-harvesting keywords.</p>
+                    <span class="font-mono text-[0.68rem] tracking-[0.05em] text-[#6F88A8] uppercase" id="signal-count">3 signals detected</span>
                 </div>
             </div>
 
-            <ul class="signal-list" id="signal-list" aria-live="polite">
-                <li class="signal-item" data-tone="high">
-                    <span class="signal-dot" aria-hidden="true"></span>
-                    <span class="signal-copy">
-                        <strong>Lookalike brand token</strong>
-                        <span>&ldquo;paypa1&rdquo; resembles PayPal</span>
+            <ul class="grid gap-2 border-t border-cyan/[0.09] pt-4.5" id="signal-list" aria-live="polite">
+                <li class="signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5" data-tone="high">
+                    <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-high shadow-[0_0_10px_rgba(255,95,126,0.8)]" aria-hidden="true"></span>
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <strong class="truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal">Lookalike brand token</strong>
+                        <span class="truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal">&ldquo;paypa1&rdquo; resembles PayPal</span>
                     </span>
-                    <em class="signal-badge">High</em>
+                    <em class="shrink-0 rounded-[5px] border border-high/25 bg-high/10 px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] text-[#FFB3C2] uppercase not-italic">High</em>
                 </li>
-                <li class="signal-item" data-tone="medium">
-                    <span class="signal-dot" aria-hidden="true"></span>
-                    <span class="signal-copy">
-                        <strong>Credential keywords in URL</strong>
-                        <span>login, secure, verify, account</span>
+                <li class="signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5" data-tone="medium">
+                    <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-medium shadow-[0_0_10px_rgba(255,194,75,0.7)]" aria-hidden="true"></span>
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <strong class="truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal">Credential keywords in URL</strong>
+                        <span class="truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal">login, secure, verify, account</span>
                     </span>
-                    <em class="signal-badge">Medium</em>
+                    <em class="shrink-0 rounded-[5px] border border-medium/25 bg-medium/10 px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] text-[#FFD79A] uppercase not-italic">Medium</em>
                 </li>
-                <li class="signal-item" data-tone="low">
-                    <span class="signal-dot" aria-hidden="true"></span>
-                    <span class="signal-copy">
-                        <strong>Hyphenated host</strong>
-                        <span>Compound names often imitate brands</span>
+                <li class="signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5" data-tone="low">
+                    <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.6)]" aria-hidden="true"></span>
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <strong class="truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal">Hyphenated host</strong>
+                        <span class="truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal">Compound names often imitate brands</span>
                     </span>
-                    <em class="signal-badge">Low</em>
+                    <em class="shrink-0 rounded-[5px] border border-cyan/25 bg-cyan/10 px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] text-[#9DDEF6] uppercase not-italic">Low</em>
                 </li>
             </ul>
 
-            <div class="analysis-foot">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <div class="mt-4 flex items-center gap-2.5 border-t border-dashed border-cyan/10 pt-3.5 text-[0.69rem] leading-[1.45] text-[#7189A7]">
+                <svg class="h-[18px] w-[18px] shrink-0 text-[#4F8FB5]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                     <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
@@ -146,223 +159,232 @@
         </aside>
     </div>
 
-    <div class="container">
-        <div class="trust-strip reveal">
-            <span class="trust-label">Built for transparent review</span>
-            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Lookalike detection</span>
-            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Phishing indicators</span>
-            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Explainable scores</span>
-            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Assessment history</span>
+    <div class="mx-auto w-full max-w-[1228px] px-4 sm:px-6">
+        <div class="reveal flex flex-wrap items-center justify-between gap-x-5.5 gap-y-3.5 border-t border-cyan/10 py-5.5 pb-7.5">
+            <span class="w-full text-[0.66rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase sm:w-auto">Built for transparent review</span>
+            <span class="inline-flex items-center gap-2 text-[0.78rem] text-[#8FA9C6]"><span class="grid h-[17px] w-[17px] place-items-center rounded-full border border-low/35 bg-low/10 text-[0.6rem] text-[#6FEBC1]" aria-hidden="true">✓</span> Lookalike detection</span>
+            <span class="inline-flex items-center gap-2 text-[0.78rem] text-[#8FA9C6]"><span class="grid h-[17px] w-[17px] place-items-center rounded-full border border-low/35 bg-low/10 text-[0.6rem] text-[#6FEBC1]" aria-hidden="true">✓</span> Phishing indicators</span>
+            <span class="inline-flex items-center gap-2 text-[0.78rem] text-[#8FA9C6]"><span class="grid h-[17px] w-[17px] place-items-center rounded-full border border-low/35 bg-low/10 text-[0.6rem] text-[#6FEBC1]" aria-hidden="true">✓</span> Explainable scores</span>
+            <span class="inline-flex items-center gap-2 text-[0.78rem] text-[#8FA9C6]"><span class="grid h-[17px] w-[17px] place-items-center rounded-full border border-low/35 bg-low/10 text-[0.6rem] text-[#6FEBC1]" aria-hidden="true">✓</span> Assessment history</span>
         </div>
     </div>
 </section>
 
-<section class="section" id="detect">
-    <div class="container">
-        <div class="section-head reveal">
-            <span class="eyebrow eyebrow-sm">Detection surface</span>
-            <h2>Everything that makes a link <span class="grad-text">look wrong.</span></h2>
-            <p>
+<section class="scroll-mt-24 py-[78px] lg:py-[100px]" id="detect">
+    <div class="mx-auto w-full max-w-[1228px] px-4 sm:px-6">
+        <div class="reveal mb-10 max-w-[730px] lg:mb-[52px]">
+            <span class="inline-flex items-center rounded-full border border-cyan/25 bg-azure/10 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.1em] text-[#A9E9FF] uppercase whitespace-nowrap">Detection surface</span>
+            <h2 class="mt-4.5 mb-4 font-display text-[clamp(1.95rem,3.6vw,2.85rem)] font-bold leading-[1.13] tracking-[-0.035em] text-[#F1F8FF]">Everything that makes a link <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">look wrong.</span></h2>
+            <p class="max-w-[640px] text-[0.98rem] leading-[1.72] text-muted">
                 DeceptiScan combines independent heuristic checks instead of relying on a single
                 blocklist. Each signal contributes a visible, weighted reason.
             </p>
         </div>
 
-        <div class="feature-grid">
-            <article class="feature-card reveal">
-                <span class="feature-icon">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <div class="grid gap-4.5 md:grid-cols-2 lg:grid-cols-3">
+            <article class="reveal group relative overflow-hidden rounded-[18px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-[22px] transition duration-300 hover:-translate-y-1 hover:border-cyan/25 lg:p-[26px]">
+                <span aria-hidden="true" class="pointer-events-none absolute -top-[140px] -right-[110px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,rgba(47,198,246,0.16),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+                <span class="mb-4.5 grid h-11 w-11 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/>
                         <path d="m15.4 15.4 4.1 4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                         <path d="M8.2 8.7h4.6M10.5 6.4v4.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>
                     </svg>
                 </span>
-                <h3>Lookalike domains</h3>
-                <p>Leetspeak substitutions, typosquatting, homoglyphs, and brand tokens embedded in unexpected hosts.</p>
-                <span class="feature-tag">Impersonation</span>
+                <h3 class="mb-2 font-display text-[1.03rem] font-semibold tracking-[-0.01em] text-[#EAF5FF]">Lookalike domains</h3>
+                <p class="mb-4.5 text-[0.86rem] leading-[1.65] text-[#8FA6C3]">Leetspeak substitutions, typosquatting, homoglyphs, and brand tokens embedded in unexpected hosts.</p>
+                <span class="font-mono text-[0.64rem] tracking-[0.1em] text-[#6E9BB8] uppercase"><span class="text-cyan/50">// </span>Impersonation</span>
             </article>
 
-            <article class="feature-card reveal">
-                <span class="feature-icon">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <article class="reveal group relative overflow-hidden rounded-[18px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-[22px] transition duration-300 hover:-translate-y-1 hover:border-cyan/25 lg:p-[26px]">
+                <span aria-hidden="true" class="pointer-events-none absolute -top-[140px] -right-[110px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,rgba(47,198,246,0.16),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+                <span class="mb-4.5 grid h-11 w-11 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M9 7H5v12h4M15 7h4v12h-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         <path d="M12 5v14M8.5 8.5 12 5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </span>
-                <h3>URL structure</h3>
-                <p>Raw IP hosts, excessive subdomain depth, encoded characters, hyphens, and unusually long paths.</p>
-                <span class="feature-tag">Structure</span>
+                <h3 class="mb-2 font-display text-[1.03rem] font-semibold tracking-[-0.01em] text-[#EAF5FF]">URL structure</h3>
+                <p class="mb-4.5 text-[0.86rem] leading-[1.65] text-[#8FA6C3]">Raw IP hosts, excessive subdomain depth, encoded characters, hyphens, and unusually long paths.</p>
+                <span class="font-mono text-[0.64rem] tracking-[0.1em] text-[#6E9BB8] uppercase"><span class="text-cyan/50">// </span>Structure</span>
             </article>
 
-            <article class="feature-card reveal">
-                <span class="feature-icon">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <article class="reveal group relative overflow-hidden rounded-[18px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-[22px] transition duration-300 hover:-translate-y-1 hover:border-cyan/25 lg:p-[26px]">
+                <span aria-hidden="true" class="pointer-events-none absolute -top-[140px] -right-[110px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,rgba(47,198,246,0.16),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+                <span class="mb-4.5 grid h-11 w-11 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <rect x="5" y="10" width="14" height="10" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
                         <path d="M8.5 10V7.8a3.5 3.5 0 0 1 7 0V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                         <circle cx="12" cy="15" r="1.4" fill="currentColor"/>
                     </svg>
                 </span>
-                <h3>Phishing cues</h3>
-                <p>Credential-harvesting terms such as login, verify, secure, account, and password in risky contexts.</p>
-                <span class="feature-tag">Behavioral</span>
+                <h3 class="mb-2 font-display text-[1.03rem] font-semibold tracking-[-0.01em] text-[#EAF5FF]">Phishing cues</h3>
+                <p class="mb-4.5 text-[0.86rem] leading-[1.65] text-[#8FA6C3]">Credential-harvesting terms such as login, verify, secure, account, and password in risky contexts.</p>
+                <span class="font-mono text-[0.64rem] tracking-[0.1em] text-[#6E9BB8] uppercase"><span class="text-cyan/50">// </span>Behavioral</span>
             </article>
 
-            <article class="feature-card reveal">
-                <span class="feature-icon">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <article class="reveal group relative overflow-hidden rounded-[18px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-[22px] transition duration-300 hover:-translate-y-1 hover:border-cyan/25 lg:p-[26px]">
+                <span aria-hidden="true" class="pointer-events-none absolute -top-[140px] -right-[110px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,rgba(47,198,246,0.16),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+                <span class="mb-4.5 grid h-11 w-11 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                         <path d="M7.5 15.5v-4M12 15.5V8M16.5 15.5v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                         <circle cx="16.5" cy="6.5" r="1.3" fill="currentColor" opacity=".7"/>
                     </svg>
                 </span>
-                <h3>Infrastructure hints</h3>
-                <p>Risk-prone TLDs, non-standard ports, URL shorteners, open-redirect parameters, and executable files.</p>
-                <span class="feature-tag">Context</span>
+                <h3 class="mb-2 font-display text-[1.03rem] font-semibold tracking-[-0.01em] text-[#EAF5FF]">Infrastructure hints</h3>
+                <p class="mb-4.5 text-[0.86rem] leading-[1.65] text-[#8FA6C3]">Risk-prone TLDs, non-standard ports, URL shorteners, open-redirect parameters, and executable files.</p>
+                <span class="font-mono text-[0.64rem] tracking-[0.1em] text-[#6E9BB8] uppercase"><span class="text-cyan/50">// </span>Context</span>
             </article>
 
-            <article class="feature-card reveal">
-                <span class="feature-icon">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <article class="reveal group relative overflow-hidden rounded-[18px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-[22px] transition duration-300 hover:-translate-y-1 hover:border-cyan/25 lg:p-[26px]">
+                <span aria-hidden="true" class="pointer-events-none absolute -top-[140px] -right-[110px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,rgba(47,198,246,0.16),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+                <span class="mb-4.5 grid h-11 w-11 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                         <path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".65"/>
                     </svg>
                 </span>
-                <h3>Explainable scoring</h3>
-                <p>Weighted signals roll up into a 0–100 score, with a plain-language reason for every point.</p>
-                <span class="feature-tag">Transparency</span>
+                <h3 class="mb-2 font-display text-[1.03rem] font-semibold tracking-[-0.01em] text-[#EAF5FF]">Explainable scoring</h3>
+                <p class="mb-4.5 text-[0.86rem] leading-[1.65] text-[#8FA6C3]">Weighted signals roll up into a 0–100 score, with a plain-language reason for every point.</p>
+                <span class="font-mono text-[0.64rem] tracking-[0.1em] text-[#6E9BB8] uppercase"><span class="text-cyan/50">// </span>Transparency</span>
             </article>
 
-            <article class="feature-card reveal">
-                <span class="feature-icon">
-                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <article class="reveal group relative overflow-hidden rounded-[18px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-[22px] transition duration-300 hover:-translate-y-1 hover:border-cyan/25 lg:p-[26px]">
+                <span aria-hidden="true" class="pointer-events-none absolute -top-[140px] -right-[110px] h-[220px] w-[220px] rounded-full bg-[radial-gradient(circle,rgba(47,198,246,0.16),transparent_70%)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"></span>
+                <span class="mb-4.5 grid h-11 w-11 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                    <svg class="h-[22px] w-[22px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M6 5.5h9l3 3V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                         <path d="M8.5 11h6M8.5 14h6M8.5 17h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
                     </svg>
                 </span>
-                <h3>Assessment records</h3>
-                <p>Each assessment is structured for later review, comparison, and security reporting.</p>
-                <span class="feature-tag">Audit-ready</span>
+                <h3 class="mb-2 font-display text-[1.03rem] font-semibold tracking-[-0.01em] text-[#EAF5FF]">Assessment records</h3>
+                <p class="mb-4.5 text-[0.86rem] leading-[1.65] text-[#8FA6C3]">Each assessment is structured for later review, comparison, and security reporting.</p>
+                <span class="font-mono text-[0.64rem] tracking-[0.1em] text-[#6E9BB8] uppercase"><span class="text-cyan/50">// </span>Audit-ready</span>
             </article>
         </div>
     </div>
 </section>
 
-<section class="section section-tinted" id="how">
-    <div class="container">
-        <div class="section-head reveal">
-            <span class="eyebrow eyebrow-sm">How it works</span>
-            <h2>From pasted link to <span class="grad-text">explained verdict.</span></h2>
-            <p>A four-stage pipeline keeps the analysis inspectable at every step.</p>
+<section class="scroll-mt-24 border-y border-cyan/5 bg-gradient-to-b from-navy/20 to-transparent py-[78px] lg:py-[100px]" id="how">
+    <div class="mx-auto w-full max-w-[1228px] px-4 sm:px-6">
+        <div class="reveal mb-10 max-w-[730px] lg:mb-[52px]">
+            <span class="inline-flex items-center rounded-full border border-cyan/25 bg-azure/10 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.1em] text-[#A9E9FF] uppercase whitespace-nowrap">How it works</span>
+            <h2 class="mt-4.5 mb-4 font-display text-[clamp(1.95rem,3.6vw,2.85rem)] font-bold leading-[1.13] tracking-[-0.035em] text-[#F1F8FF]">From pasted link to <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">explained verdict.</span></h2>
+            <p class="max-w-[640px] text-[0.98rem] leading-[1.72] text-muted">A four-stage pipeline keeps the analysis inspectable at every step.</p>
         </div>
 
-        <ol class="steps">
-            <li class="step reveal">
-                <div class="step-top">
-                    <span class="step-number">01</span>
-                    <span class="step-line" aria-hidden="true"></span>
+        <ol class="grid gap-7 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            <li class="reveal px-1">
+                <div class="flex items-center gap-3.5">
+                    <span class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] border border-cyan/25 bg-azure/15 font-mono text-[0.72rem] tracking-[0.04em] text-[#8FE9FF]">01</span>
+                    <span class="h-px flex-1 bg-gradient-to-r from-cyan/50 to-cyan/[0.03] max-[620px]:hidden" aria-hidden="true"></span>
                 </div>
-                <h3>Submit</h3>
-                <p>Paste a bare domain or a full URL into the scanner.</p>
+                <h3 class="mt-4.5 mb-2 font-display text-[1.04rem] font-semibold text-[#EAF5FF]">Submit</h3>
+                <p class="text-[0.85rem] leading-[1.62] text-[#8CA3C0]">Paste a bare domain or a full URL into the scanner.</p>
             </li>
-            <li class="step reveal">
-                <div class="step-top">
-                    <span class="step-number">02</span>
-                    <span class="step-line" aria-hidden="true"></span>
+            <li class="reveal px-1">
+                <div class="flex items-center gap-3.5">
+                    <span class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] border border-cyan/25 bg-azure/15 font-mono text-[0.72rem] tracking-[0.04em] text-[#8FE9FF]">02</span>
+                    <span class="h-px flex-1 bg-gradient-to-r from-cyan/50 to-cyan/[0.03] max-[620px]:hidden" aria-hidden="true"></span>
                 </div>
-                <h3>Evaluate</h3>
-                <p>Weighted heuristics inspect structure, tokens, and impersonation patterns.</p>
+                <h3 class="mt-4.5 mb-2 font-display text-[1.04rem] font-semibold text-[#EAF5FF]">Evaluate</h3>
+                <p class="text-[0.85rem] leading-[1.62] text-[#8CA3C0]">Weighted heuristics inspect structure, tokens, and impersonation patterns.</p>
             </li>
-            <li class="step reveal">
-                <div class="step-top">
-                    <span class="step-number">03</span>
-                    <span class="step-line" aria-hidden="true"></span>
+            <li class="reveal px-1">
+                <div class="flex items-center gap-3.5">
+                    <span class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] border border-cyan/25 bg-azure/15 font-mono text-[0.72rem] tracking-[0.04em] text-[#8FE9FF]">03</span>
+                    <span class="h-px flex-1 bg-gradient-to-r from-cyan/50 to-cyan/[0.03] max-[620px]:hidden" aria-hidden="true"></span>
                 </div>
-                <h3>Classify</h3>
-                <p>The score maps to Low, Medium, or High risk with a clear rationale.</p>
+                <h3 class="mt-4.5 mb-2 font-display text-[1.04rem] font-semibold text-[#EAF5FF]">Classify</h3>
+                <p class="text-[0.85rem] leading-[1.62] text-[#8CA3C0]">The score maps to Low, Medium, or High risk with a clear rationale.</p>
             </li>
-            <li class="step reveal">
-                <div class="step-top">
-                    <span class="step-number">04</span>
-                    <span class="step-line" aria-hidden="true"></span>
+            <li class="reveal px-1">
+                <div class="flex items-center gap-3.5">
+                    <span class="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] border border-cyan/25 bg-azure/15 font-mono text-[0.72rem] tracking-[0.04em] text-[#8FE9FF]">04</span>
+                    <span class="h-px flex-1 bg-gradient-to-r from-cyan/50 to-cyan/[0.03] max-[620px]:hidden" aria-hidden="true"></span>
                 </div>
-                <h3>Explain</h3>
-                <p>Review the signal-by-signal breakdown and keep the assessment on record.</p>
+                <h3 class="mt-4.5 mb-2 font-display text-[1.04rem] font-semibold text-[#EAF5FF]">Explain</h3>
+                <p class="text-[0.85rem] leading-[1.62] text-[#8CA3C0]">Review the signal-by-signal breakdown and keep the assessment on record.</p>
             </li>
         </ol>
     </div>
 </section>
 
-<section class="section" id="tiers">
-    <div class="container">
-        <div class="section-head reveal">
-            <span class="eyebrow eyebrow-sm">Risk tiers</span>
-            <h2>Three verdicts. <span class="grad-text">No ambiguity.</span></h2>
-            <p>The final score is always paired with the indicators that produced it.</p>
+<section class="scroll-mt-24 py-[78px] lg:py-[100px]" id="tiers">
+    <div class="mx-auto w-full max-w-[1228px] px-4 sm:px-6">
+        <div class="reveal mb-10 max-w-[730px] lg:mb-[52px]">
+            <span class="inline-flex items-center rounded-full border border-cyan/25 bg-azure/10 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.1em] text-[#A9E9FF] uppercase whitespace-nowrap">Risk tiers</span>
+            <h2 class="mt-4.5 mb-4 font-display text-[clamp(1.95rem,3.6vw,2.85rem)] font-bold leading-[1.13] tracking-[-0.035em] text-[#F1F8FF]">Three verdicts. <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">No ambiguity.</span></h2>
+            <p class="max-w-[640px] text-[0.98rem] leading-[1.72] text-muted">The final score is always paired with the indicators that produced it.</p>
         </div>
 
-        <div class="tier-grid">
-            <article class="tier-card tier-low reveal">
-                <div class="tier-head">
-                    <span class="tier-dot" aria-hidden="true"></span>
-                    <h3>Low risk</h3>
-                    <span class="tier-range">0–24</span>
+        <div class="grid max-w-[620px] gap-4.5 lg:max-w-none lg:grid-cols-3">
+            <article class="reveal relative overflow-hidden rounded-[20px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-7 transition duration-300 hover:-translate-y-0.5 hover:border-cyan/25">
+                <span aria-hidden="true" class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-low/75 to-transparent"></span>
+                <div class="flex items-center gap-2.5">
+                    <span class="h-[9px] w-[9px] shrink-0 rounded-full bg-low shadow-[0_0_12px_#3BE3A4]" aria-hidden="true"></span>
+                    <h3 class="font-display text-base font-semibold text-[#EDF7FF]">Low risk</h3>
+                    <span class="ml-auto rounded-md border border-white/10 bg-low/10 px-[9px] py-1 font-mono text-[0.68rem] text-low">0–24</span>
                 </div>
-                <p class="tier-score">Conventional structure with no strong impersonation signals.</p>
-                <ul>
-                    <li>Standard domain shape</li>
-                    <li>No high-weight indicators</li>
-                    <li>Continue normally, stay alert</li>
+                <p class="mt-3.5 mb-5 text-[0.86rem] leading-[1.62] text-[#A9BED9]">Conventional structure with no strong impersonation signals.</p>
+                <ul class="grid gap-[9px] border-t border-cyan/[0.08] pt-4.5">
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-low/80" aria-hidden="true"></span>Standard domain shape</li>
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-low/80" aria-hidden="true"></span>No high-weight indicators</li>
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-low/80" aria-hidden="true"></span>Continue normally, stay alert</li>
                 </ul>
             </article>
 
-            <article class="tier-card tier-medium reveal">
-                <div class="tier-head">
-                    <span class="tier-dot" aria-hidden="true"></span>
-                    <h3>Medium risk</h3>
-                    <span class="tier-range">25–54</span>
+            <article class="reveal relative overflow-hidden rounded-[20px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-7 transition duration-300 hover:-translate-y-0.5 hover:border-cyan/25">
+                <span aria-hidden="true" class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-medium/75 to-transparent"></span>
+                <div class="flex items-center gap-2.5">
+                    <span class="h-[9px] w-[9px] shrink-0 rounded-full bg-medium shadow-[0_0_12px_#FFC24B]" aria-hidden="true"></span>
+                    <h3 class="font-display text-base font-semibold text-[#EDF7FF]">Medium risk</h3>
+                    <span class="ml-auto rounded-md border border-white/10 bg-medium/10 px-[9px] py-1 font-mono text-[0.68rem] text-medium">25–54</span>
                 </div>
-                <p class="tier-score">Mixed signals that warrant verification before you interact.</p>
-                <ul>
-                    <li>Some suspicious traits</li>
-                    <li>Weak or conflicting context</li>
-                    <li>Confirm the sender independently</li>
+                <p class="mt-3.5 mb-5 text-[0.86rem] leading-[1.62] text-[#A9BED9]">Mixed signals that warrant verification before you interact.</p>
+                <ul class="grid gap-[9px] border-t border-cyan/[0.08] pt-4.5">
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-medium/80" aria-hidden="true"></span>Some suspicious traits</li>
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-medium/80" aria-hidden="true"></span>Weak or conflicting context</li>
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-medium/80" aria-hidden="true"></span>Confirm the sender independently</li>
                 </ul>
             </article>
 
-            <article class="tier-card tier-high reveal">
-                <div class="tier-head">
-                    <span class="tier-dot" aria-hidden="true"></span>
-                    <h3>High risk</h3>
-                    <span class="tier-range">55–100</span>
+            <article class="reveal relative overflow-hidden rounded-[20px] border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-7 transition duration-300 hover:-translate-y-0.5 hover:border-cyan/25">
+                <span aria-hidden="true" class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-high/75 to-transparent"></span>
+                <div class="flex items-center gap-2.5">
+                    <span class="h-[9px] w-[9px] shrink-0 rounded-full bg-high shadow-[0_0_12px_#FF5F7E]" aria-hidden="true"></span>
+                    <h3 class="font-display text-base font-semibold text-[#EDF7FF]">High risk</h3>
+                    <span class="ml-auto rounded-md border border-white/10 bg-high/10 px-[9px] py-1 font-mono text-[0.68rem] text-high">55–100</span>
                 </div>
-                <p class="tier-score">Impersonation or phishing patterns are present in the URL.</p>
-                <ul>
-                    <li>Brand or domain impersonation</li>
-                    <li>Credential-harvesting cues</li>
-                    <li>Avoid entry of data or payment</li>
+                <p class="mt-3.5 mb-5 text-[0.86rem] leading-[1.62] text-[#A9BED9]">Impersonation or phishing patterns are present in the URL.</p>
+                <ul class="grid gap-[9px] border-t border-cyan/[0.08] pt-4.5">
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-high/80" aria-hidden="true"></span>Brand or domain impersonation</li>
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-high/80" aria-hidden="true"></span>Credential-harvesting cues</li>
+                    <li class="relative pl-[17px] text-[0.81rem] text-[#8199B8]"><span class="absolute top-[0.55em] left-0 h-[5px] w-[5px] rounded-full bg-high/80" aria-hidden="true"></span>Avoid entry of data or payment</li>
                 </ul>
             </article>
         </div>
     </div>
 </section>
 
-<section class="section cta-section">
-    <div class="container">
-        <div class="cta-panel reveal">
-            <div class="cta-grid" aria-hidden="true"></div>
-            <div class="cta-copy">
-                <span class="eyebrow eyebrow-sm">Start an assessment</span>
-                <h2>Paste a link.<br>Get a verdict you can <span class="grad-text">understand.</span></h2>
-                <p>Test the heuristic preview now. No account, no tracking, no black box.</p>
+<section class="pt-[30px] pb-20 lg:pb-[100px]">
+    <div class="mx-auto w-full max-w-[1228px] px-4 sm:px-6">
+        <div class="reveal relative flex flex-col items-start justify-between gap-7 overflow-hidden rounded-[26px] border border-cyan/20 bg-[radial-gradient(700px_400px_at_100%_0%,rgba(47,198,246,0.16),transparent_60%),linear-gradient(120deg,rgba(16,43,86,0.9),rgba(8,124,167,0.3)_70%,rgba(8,124,167,0.16))] p-6 shadow-card sm:p-8 md:p-11 lg:flex-row lg:items-center lg:gap-12">
+            <div aria-hidden="true" class="pointer-events-none absolute inset-0 [background-image:linear-gradient(rgba(127,227,255,0.06)_1px,transparent_1px),linear-gradient(90deg,rgba(127,227,255,0.06)_1px,transparent_1px)] [background-size:42px_42px] [mask-image:radial-gradient(ellipse_70%_100%_at_85%_0%,#000,transparent_70%)]"></div>
+            <div class="relative">
+                <span class="inline-flex items-center rounded-full border border-cyan/25 bg-azure/10 px-3 py-1.5 text-[0.7rem] font-semibold tracking-[0.1em] text-[#A9E9FF] uppercase whitespace-nowrap">Start an assessment</span>
+                <h2 class="mt-4.5 mb-3.5 font-display text-[clamp(1.85rem,3.2vw,2.65rem)] font-bold leading-[1.14] tracking-[-0.035em] text-[#F4FAFF]">Paste a link.<br>Get a verdict you can <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">understand.</span></h2>
+                <p class="max-w-[480px] text-[0.92rem] leading-[1.65] text-[#A4BBD6]">Test the heuristic preview now. No account, no tracking, no black box.</p>
             </div>
-            <div class="cta-actions">
-                <button class="btn btn-primary" id="cta-scan" type="button">
+            <div class="relative flex w-full flex-col items-stretch gap-3 lg:w-auto lg:shrink-0 lg:items-start">
+                <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-[11px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-6.5 py-[15px] text-[0.95rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0 lg:w-auto" id="cta-scan" type="button">
                     Analyze a URL
-                    <svg class="btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <svg class="h-[18px] w-[18px] transition-transform duration-200" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                         <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </button>
-                <span class="cta-note">Instant preview · explainable scoring</span>
+                <span class="text-center text-[0.72rem] tracking-[0.04em] text-[#7891AE] lg:text-left">Instant preview · explainable scoring</span>
             </div>
         </div>
     </div>

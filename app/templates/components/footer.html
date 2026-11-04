@@ -1,31 +1,40 @@
-<footer class="site-footer">
-    <div class="container footer-grid">
-        <div class="footer-brand">
-            <a class="brand" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
-                <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
-                <span class="brand-text">Decepti<span>Scan</span></span>
+<footer class="relative z-10 border-t border-cyan/10 bg-[#040A17]/55 pt-11 pb-7 sm:pt-14">
+    <div class="mx-auto grid w-full max-w-[1228px] gap-7 px-4 sm:grid-cols-2 sm:gap-8 sm:px-6 lg:grid-cols-[1.5fr_0.7fr_0.8fr] lg:gap-11">
+        <div class="sm:col-span-2 lg:col-span-1">
+            <a class="mb-3.5 inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+                <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
+                <span class="font-display text-[1.24rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
             </a>
-            <p>A domain and URL risk detection system built on transparent, heuristic-based evaluation.</p>
+            <p class="max-w-[340px] text-[0.83rem] leading-[1.68] text-[#8199B8] sm:max-w-[460px] lg:max-w-[340px]">A domain and URL risk detection system built on transparent, heuristic-based evaluation.</p>
         </div>
 
-        <nav class="footer-col" aria-label="Explore">
-            <h3>Explore</h3>
-            <a href="#overview">Overview</a>
-            <a href="#detect">Detection</a>
-            <a href="#how">How it works</a>
-            <a href="#tiers">Risk tiers</a>
+        <nav class="lg:col-auto" aria-label="Explore">
+            <h3 class="mb-4 text-[0.68rem] font-semibold tracking-[0.14em] text-[#7D95B3] uppercase">Explore</h3>
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="#overview">Overview</a>
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="#detect">Detection</a>
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="#how">How it works</a>
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="#tiers">Risk tiers</a>
+            {% if session.get('user') %}
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="{{ url_for('dashboard.index') }}">Dashboard</a>
+            {% else %}
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="{{ url_for('auth.login') }}">Sign in</a>
+            <a class="mb-2.5 block text-[0.81rem] text-[#8CA3C0] transition-colors hover:text-[#B9EEFF]" href="{{ url_for('auth.register') }}">Create account</a>
+            {% endif %}
         </nav>
 
-        <div class="footer-col">
-            <h3>System</h3>
-            <span>Heuristic engine v0.1</span>
-            <span>Flask · Python</span>
-            <span>Explainable scoring</span>
+        <div>
+            <h3 class="mb-4 text-[0.68rem] font-semibold tracking-[0.14em] text-[#7D95B3] uppercase">System</h3>
+            <span class="mb-2.5 block text-[0.81rem] text-[#8CA3C0]">Heuristic engine v0.1</span>
+            <span class="mb-2.5 block text-[0.81rem] text-[#8CA3C0]">Flask · Python</span>
+            <span class="mb-2.5 block text-[0.81rem] text-[#8CA3C0]">Explainable scoring</span>
         </div>
     </div>
 
-    <div class="container footer-bottom">
+    <div class="mx-auto mt-10 flex w-full max-w-[1228px] flex-col items-start justify-between gap-2 border-t border-cyan/[0.07] px-4 pt-5.5 text-[0.72rem] text-[#5F7897] sm:flex-row sm:items-center sm:px-6">
         <span>&copy; 2026 DeceptiScan. Domain &amp; URL risk analysis.</span>
-        <span class="footer-status"><span class="pulse-dot" aria-hidden="true"></span> Heuristic engine online</span>
+        <span class="inline-flex items-center gap-2">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.9)]" aria-hidden="true"></span>
+            Heuristic engine online
+        </span>
     </div>
 </footer>

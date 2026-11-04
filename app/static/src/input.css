@@ -1,3 +1,56 @@
 @import "tailwindcss";
 
 @source "../../templates";
+@source "../js";
+
+@theme {
+    --font-sans: "Inter", "Segoe UI", sans-serif;
+    --font-display: "Sora", "Segoe UI", sans-serif;
+    --font-mono: "Cascadia Code", "Consolas", monospace;
+
+    --color-ink: #050b1e;
+    --color-ink-2: #071226;
+    --color-navy: #102b56;
+    --color-azure: #087ca7;
+    --color-cyan: #2fc6f6;
+    --color-cyan-soft: #a7f0ff;
+    --color-mist: #eaf2ff;
+    --color-muted: #93a9c6;
+    --color-muted-2: #6f87a6;
+    --color-low: #3be3a4;
+    --color-medium: #ffc24b;
+    --color-high: #ff5f7e;
+
+    --background-image-page:
+        radial-gradient(1100px 700px at 88% -12%, rgba(8, 124, 167, 0.2), transparent 62%),
+        radial-gradient(900px 600px at -10% 20%, rgba(16, 43, 86, 0.55), transparent 60%),
+        linear-gradient(180deg, #050b1e 0%, #061124 34%, #081a34 68%, #050e20 100%);
+
+    --shadow-card: 0 40px 100px -45px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+    --animate-rise: rise 0.85s cubic-bezier(0.2, 0.8, 0.2, 1);
+    --animate-shake: shake 0.35s ease;
+
+    @keyframes rise {
+        from {
+            opacity: 0;
+            transform: translateY(24px);
+        }
+        to {
+            opacity: 1;
+            transform: none;
+        }
+    }
+
+    @keyframes shake {
+        0%, 100% {
+            transform: translateX(0);
+        }
+        25% {
+            transform: translateX(-5px);
+        }
+        75% {
+            transform: translateX(5px);
+        }
+    }
+}

@@ -1,23 +1,33 @@
-<header class="site-header" id="site-header">
-    <div class="container nav">
-        <a class="brand" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
-            <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">
-            <span class="brand-text">Decepti<span>Scan</span></span>
+<header class="site-header sticky top-0 z-50 border-b border-transparent transition-colors duration-300" id="site-header">
+    <div class="mx-auto flex h-[72px] w-full max-w-[1228px] items-center justify-between gap-6 px-4 sm:h-20 sm:px-6">
+        <a class="flex shrink-0 items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+            <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">
+            <span class="font-display text-[1.24rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
         </a>
 
-        <nav class="nav-links" id="nav-links" aria-label="Primary">
-            <a class="nav-link is-active" href="#overview">Overview</a>
-            <a class="nav-link" href="#detect">Detection</a>
-            <a class="nav-link" href="#how">How it works</a>
-            <a class="nav-link" href="#tiers">Risk tiers</a>
+        <nav class="absolute top-full left-4 right-4 mt-2 hidden flex-col gap-1 rounded-2xl border border-cyan/20 bg-ink/95 p-3 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.9)] backdrop-blur-xl lg:static lg:mt-0 lg:flex lg:flex-row lg:items-center lg:gap-1 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none" id="nav-links" aria-label="Primary">
+            <a class="nav-link rounded-full bg-azure/20 px-3.5 py-2 text-[0.9rem] font-medium text-[#DFF6FF] ring-1 ring-inset ring-cyan/15 transition-colors hover:bg-azure/10 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="#overview">Overview</a>
+            <a class="nav-link rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[#9DB3D0] transition-colors hover:bg-azure/10 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="#detect">Detection</a>
+            <a class="nav-link rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[#9DB3D0] transition-colors hover:bg-azure/10 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="#how">How it works</a>
+            <a class="nav-link rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[#9DB3D0] transition-colors hover:bg-azure/10 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="#tiers">Risk tiers</a>
+            {% if session.get('user') %}
+            <a class="mt-1 rounded-xl border border-cyan/15 bg-azure/10 px-3.5 py-2.5 text-[0.9rem] font-medium text-[#DFF6FF] lg:hidden" href="{{ url_for('dashboard.index') }}">Dashboard</a>
+            {% else %}
+            <a class="mt-1 rounded-xl border border-cyan/15 bg-azure/10 px-3.5 py-2.5 text-[0.9rem] font-medium text-[#DFF6FF] lg:hidden" href="{{ url_for('auth.login') }}">Sign in</a>
+            {% endif %}
         </nav>
 
-        <div class="nav-actions">
-            <a href="#scan" class="btn btn-primary btn-sm">Scan a URL</a>
-            <button class="nav-toggle" id="nav-toggle" type="button" aria-controls="nav-links" aria-expanded="false" aria-label="Toggle navigation">
-                <span></span>
-                <span></span>
-                <span></span>
+        <div class="flex items-center gap-2.5">
+            {% if session.get('user') %}
+            <a href="{{ url_for('dashboard.index') }}" class="hidden rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[#9DB3D0] transition-colors hover:bg-azure/10 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan md:inline-flex">Dashboard</a>
+            {% else %}
+            <a href="{{ url_for('auth.login') }}" class="hidden rounded-full px-3.5 py-2 text-[0.9rem] font-medium text-[#9DB3D0] transition-colors hover:bg-azure/10 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan md:inline-flex">Sign in</a>
+            {% endif %}
+            <a href="#scan" class="inline-flex items-center justify-center gap-2.5 rounded-[10px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4.5 py-2.5 text-[0.84rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan max-[380px]:hidden">Scan a URL</a>
+            <button class="flex h-[42px] w-[42px] flex-col items-center justify-center gap-[5px] rounded-[10px] border border-cyan/15 bg-[#091932]/55 px-2.5 lg:hidden" id="nav-toggle" type="button" aria-controls="nav-links" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="block h-[1.5px] w-full rounded-full bg-[#CFE9FF] transition-all duration-300"></span>
+                <span class="block h-[1.5px] w-full rounded-full bg-[#CFE9FF] transition-all duration-300"></span>
+                <span class="block h-[1.5px] w-full rounded-full bg-[#CFE9FF] transition-all duration-300"></span>
             </button>
         </div>
     </div>

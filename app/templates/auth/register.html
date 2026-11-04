@@ -1,0 +1,120 @@
+{% extends 'layouts/auth.html' %}
+
+{% block title %}Create account — DeceptiScan{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <span class="inline-flex items-center rounded-full border border-cyan/20 bg-azure/10 px-3 py-1.5 text-[0.66rem] font-semibold tracking-[0.12em] text-[#8FE9FF] uppercase">Get started</span>
+    <h1 class="mt-5 font-display text-[2.15rem] leading-[1.12] font-bold tracking-[-0.04em] text-[#F4FAFF]">Create your account.</h1>
+    <p class="mt-3 text-[0.92rem] leading-[1.65] text-muted">Start building a reviewable history of domain and URL risk assessments.</p>
+</div>
+
+{% if error %}
+<div class="mb-5 flex items-start gap-3 rounded-xl border border-high/30 bg-high/10 px-4 py-3.5" role="alert">
+    <svg class="mt-0.5 h-5 w-5 shrink-0 text-high" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M12 7.5v5.5M12 16.5v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <p class="text-[0.82rem] leading-[1.55] text-[#FFB3C2]">{{ error }}</p>
+</div>
+{% endif %}
+
+<form class="space-y-4.5" method="post" action="{{ url_for('auth.register') }}" novalidate>
+    <div>
+        <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="name">Full name</label>
+        <input
+            class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
+            id="name"
+            name="name"
+            type="text"
+            autocomplete="name"
+            placeholder="Alex Morgan"
+            value="{{ form.get('name', '') if form else '' }}"
+            required
+        >
+    </div>
+
+    <div>
+        <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="register-email">Email</label>
+        <input
+            class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
+            id="register-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            value="{{ form.get('email', '') if form else '' }}"
+            required
+        >
+    </div>
+
+    <div class="grid gap-4.5 sm:grid-cols-2">
+        <div>
+            <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="register-password">Password</label>
+            <div class="relative">
+                <input
+                    class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 pr-11 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
+                    id="register-password"
+                    name="password"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="8+ characters"
+                    minlength="8"
+                    required
+                >
+                <button class="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6F87A6] transition-colors hover:bg-azure/10 hover:text-[#B9EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-toggle-password="register-password" aria-label="Show password" aria-pressed="false">
+                    <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M3.5 12s3-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3 5.5-8.5 5.5S3.5 12 3.5 12Z" stroke="currentColor" stroke-width="1.6"/>
+                        <circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.6"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div>
+            <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="confirm-password">Confirm</label>
+            <div class="relative">
+                <input
+                    class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 pr-11 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
+                    id="confirm-password"
+                    name="confirm_password"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Repeat password"
+                    minlength="8"
+                    required
+                >
+                <button class="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6F87A6] transition-colors hover:bg-azure/10 hover:text-[#B9EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-toggle-password="confirm-password" aria-label="Show password" aria-pressed="false">
+                    <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M3.5 12s3-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3 5.5-8.5 5.5S3.5 12 3.5 12Z" stroke="currentColor" stroke-width="1.6"/>
+                        <circle cx="12" cy="12" r="2.5" stroke="currentColor" stroke-width="1.6"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-[0.7rem] text-[#6F87A6]">Use at least 8 characters. This demo does not store credentials.</p>
+
+    <label class="flex cursor-pointer items-start gap-2.5 text-[0.8rem] leading-[1.55] text-[#8FA9C6]" for="terms">
+        <input class="mt-0.5 h-4 w-4 shrink-0 rounded border-cyan/30 bg-[#061125] accent-cyan" id="terms" name="terms" type="checkbox">
+        <span>I agree to the demo terms and understand this is a static, non-persistent assessment workspace.</span>
+    </label>
+
+    <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.92rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">
+        Create account
+        <svg class="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button>
+</form>
+
+<p class="mt-7 text-center text-[0.84rem] text-[#8CA3C0]">
+    Already have an account?
+    <a class="font-medium text-cyan transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('auth.login') }}">Sign in</a>
+</p>
+
+<p class="mt-5 text-center text-[0.7rem] leading-[1.5] text-[#5F7897]">
+    Registration is part of the demo flow. Use <span class="font-mono text-cyan">1</span> on the login page to enter the dashboard.
+</p>
+{% endblock %}

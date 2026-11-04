@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050B1E">
+    <meta name="description" content="Sign in to your DeceptiScan security workspace.">
+    <title>{% block title %}Sign in — DeceptiScan{% endblock %}</title>
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+</head>
+<body class="min-h-screen overflow-x-hidden bg-ink bg-page bg-fixed font-sans text-mist antialiased selection:bg-cyan/30">
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(127,227,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(127,227,255,0.035)_1px,transparent_1px)] [background-size:68px_68px] [mask-image:radial-gradient(ellipse_90%_60%_at_50%_0%,#000_10%,transparent_78%)]"></div>
+
+    <div class="relative z-10 min-h-screen lg:grid lg:grid-cols-[1.02fr_0.98fr]">
+        <aside class="relative hidden overflow-hidden border-r border-cyan/10 px-10 py-10 lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-12">
+            <div aria-hidden="true" class="pointer-events-none absolute -top-[160px] -left-[120px] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(8,124,167,0.32),transparent_68%)] blur-[90px]"></div>
+            <div aria-hidden="true" class="pointer-events-none absolute -right-[180px] -bottom-[220px] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(16,43,86,0.8),transparent_70%)] blur-[90px]"></div>
+
+            <div class="relative">
+                <a class="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+                    <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">
+                    <span class="font-display text-[1.24rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
+                </a>
+            </div>
+
+            <div class="relative my-10 max-w-[490px]">
+                <span class="inline-flex items-center gap-2.5 rounded-full border border-cyan/25 bg-azure/10 px-3.5 py-[7px] text-[0.7rem] font-semibold tracking-[0.1em] text-[#A9E9FF] uppercase whitespace-nowrap">
+                    <span class="relative flex h-[7px] w-[7px]">
+                        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan opacity-60"></span>
+                        <span class="relative inline-flex h-[7px] w-[7px] rounded-full bg-cyan"></span>
+                    </span>
+                    Explainable URL intelligence
+                </span>
+                <h2 class="mt-6 font-display text-[clamp(2.35rem,3.3vw,3.2rem)] leading-[1.08] font-bold tracking-[-0.045em] text-[#F4FAFF]">
+                    See the threat<br>before the <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">click.</span>
+                </h2>
+                <p class="mt-5 max-w-[440px] text-[0.95rem] leading-[1.72] text-muted">
+                    Review every domain assessment, inspect weighted signals, and keep your
+                    security decisions transparent.
+                </p>
+
+                <ul class="mt-8 space-y-3.5">
+                    <li class="flex items-center gap-3 text-[0.86rem] text-[#A9BED9]">
+                        <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-low/30 bg-low/10 text-[0.65rem] text-[#6FEBC1]">✓</span>
+                        Lookalike domain and brand detection
+                    </li>
+                    <li class="flex items-center gap-3 text-[0.86rem] text-[#A9BED9]">
+                        <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-low/30 bg-low/10 text-[0.65rem] text-[#6FEBC1]">✓</span>
+                        Signal-by-signal risk explanations
+                    </li>
+                    <li class="flex items-center gap-3 text-[0.86rem] text-[#A9BED9]">
+                        <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-low/30 bg-low/10 text-[0.65rem] text-[#6FEBC1]">✓</span>
+                        A review-ready assessment history
+                    </li>
+                </ul>
+
+                <div class="mt-10 rounded-2xl border border-cyan/15 bg-[radial-gradient(400px_200px_at_100%_0%,rgba(8,124,167,0.24),transparent_65%),linear-gradient(160deg,rgba(16,43,86,0.6),rgba(5,13,29,0.9))] p-4 shadow-card backdrop-blur-xl">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="inline-flex items-center gap-2 text-[0.66rem] font-semibold tracking-[0.1em] text-[#8FA9C6] uppercase">
+                            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan" aria-hidden="true"></span>
+                            Latest demo assessment
+                        </span>
+                        <span class="rounded-full border border-high/35 bg-high/[0.13] px-2.5 py-1 text-[0.6rem] font-bold tracking-[0.1em] text-[#FFB3C2] uppercase">High risk</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-3 rounded-xl border border-cyan/10 bg-[#030A18]/65 px-3 py-2.5">
+                        <svg class="h-4 w-4 shrink-0 text-[#5A8FB0]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.4 6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            <path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                        <span class="truncate font-mono text-[0.72rem] text-[#8FB6D4]">paypa1-secure-login.com/verify/account</span>
+                        <span class="ml-auto shrink-0 font-display text-lg font-bold text-[#FFB3C2]">63</span>
+                    </div>
+                    <div class="mt-3 flex items-center gap-4 text-[0.69rem] text-[#8199B8]">
+                        <span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-high"></span>3 signals</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="h-1.5 w-1.5 rounded-full bg-medium"></span>Brand lookalike</span>
+                        <span class="ml-auto font-mono text-[0.64rem] text-[#6F88A8]">JUST NOW</span>
+                    </div>
+                </div>
+            </div>
+
+            <p class="relative text-[0.7rem] text-[#5F7897]">© 2026 DeceptiScan. Heuristic-based URL risk analysis.</p>
+        </aside>
+
+        <main class="flex min-h-screen flex-col px-5 py-6 sm:px-8 lg:px-12">
+            <div class="flex items-center justify-between gap-4">
+                <a class="inline-flex items-center gap-2.5 lg:hidden" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+                    <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
+                    <span class="font-display text-[1.1rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
+                </a>
+                <a class="ml-auto inline-flex items-center gap-2 rounded-full border border-cyan/15 bg-azure/10 px-3.5 py-2 text-[0.76rem] font-medium text-[#A9C7E6] transition-colors hover:border-cyan/30 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('main.home') }}">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M15.5 10h-11m4.5-4.5L4.5 10 9 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Back to site
+                </a>
+            </div>
+
+            <div class="flex flex-1 items-center justify-center py-10">
+                <div class="w-full max-w-[430px]">
+                    {% block content %}{% endblock %}
+                </div>
+            </div>
+
+            <p class="text-center text-[0.7rem] text-[#5F7897]">Protected heuristic workspace · No tracking</p>
+        </main>
+    </div>
+
+    {% block scripts %}
+    <script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+    {% endblock %}
+</body>
+</html>
