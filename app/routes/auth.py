@@ -2,28 +2,45 @@ from flask import Blueprint, redirect, render_template, request, session, url_fo
 
 auth_bp = Blueprint("auth", __name__)
 
-DEMO_USER = {
-    "name": "Demo Analyst",
-    "email": "demo@deceptiscan.app",
-    "initials": "DA",
+DEMO_USERS = {
+    "1": {
+        "name": "Demo Analyst",
+        "email": "analyst@deceptiscan.app",
+        "initials": "DA",
+        "role": "analyst",
+        "role_label": "Analyst",
+    },
+    "2": {
+        "name": "Demo Admin",
+        "email": "admin@deceptiscan.app",
+        "initials": "AD",
+        "role": "admin",
+        "role_label": "Administrator",
+    },
 }
+
+
+def dashboard_endpoint(user):
+    return "dashboard.admin" if user.get("role") == "admin" else "dashboard.analyst"
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
-    if session.get("user"):
-        return redirect(url_for("dashboard.index"))
+    current_user = session.get("user")
+    if current_user:
+        return redirect(url_for(dashboard_endpoint(current_user)))
 
     error = None
 
     if request.method == "POST":
         email = (request.form.get("email") or "").strip()
 
-        if email == "1":
-            session["user"] = DEMO_USER
-            return redirect(url_for("dashboard.index"))
+        if email in DEMO_USERS:
+            user = dict(DEMO_USERS[email])
+            session["user"] = user
+            return redirect(url_for(dashboard_endpoint(user)))
 
-        error = "Those credentials don’t match the demo. Enter 1 in the email field and click Login."
+        error = "Use 1 for the Analyst dashboard or 2 for the Admin dashboard. No password is required."
 
     return render_template(
         "auth/login.html",

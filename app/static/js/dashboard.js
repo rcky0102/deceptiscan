@@ -57,22 +57,24 @@
         });
     }
 
-    const search = document.getElementById("assessment-search");
-    const rows = Array.from(document.querySelectorAll("#assessment-rows tr[data-search]"));
-    const emptyRow = document.getElementById("empty-row");
+    const bindFilter = (inputId, rowSelector, emptyId) => {
+        const input = document.getElementById(inputId);
+        const rows = Array.from(document.querySelectorAll(rowSelector));
+        const emptyRow = document.getElementById(emptyId);
+        if (!input || !rows.length) return;
 
-    if (search && rows.length) {
-        search.addEventListener("input", () => {
-            const query = search.value.trim().toLowerCase();
+        input.addEventListener("input", () => {
+            const query = input.value.trim().toLowerCase();
             let visible = 0;
-
             rows.forEach((row) => {
                 const match = !query || row.dataset.search.includes(query);
                 row.classList.toggle("hidden", !match);
                 if (match) visible += 1;
             });
-
             if (emptyRow) emptyRow.classList.toggle("hidden", visible !== 0);
         });
-    }
+    };
+
+    bindFilter("assessment-search", "#assessment-rows tr[data-search]", "empty-row");
+    bindFilter("user-search", "#user-rows tr[data-search]", "empty-user-row");
 })();

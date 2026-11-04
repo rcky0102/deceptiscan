@@ -12,7 +12,7 @@
 {% if registered %}
 <div class="mb-5 flex items-start gap-3 rounded-xl border border-low/30 bg-low/10 px-4 py-3.5" role="status">
     <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-low/35 bg-low/15 text-[0.6rem] text-[#9CF4D2]" aria-hidden="true">✓</span>
-    <p class="text-[0.82rem] leading-[1.55] text-[#B8F5DF]">Your demo account is ready. Enter <strong class="font-semibold text-white">1</strong> as the email to open the dashboard.</p>
+    <p class="text-[0.82rem] leading-[1.55] text-[#B8F5DF]">Your demo account is ready. Sign in with <strong class="font-semibold text-white">1</strong> for Analyst or <strong class="font-semibold text-white">2</strong> for Admin.</p>
 </div>
 {% endif %}
 
@@ -33,7 +33,7 @@
     </svg>
     <p class="text-[0.82rem] leading-[1.6] text-[#A9C7E6]">
         <span class="font-semibold text-[#DFF6FF]">Demo access.</span>
-        Enter <code class="rounded-md border border-cyan/20 bg-ink/60 px-1.5 py-0.5 font-mono text-[0.78rem] text-cyan">1</code> in the email field and click Login. Any password works.
+        Enter <code class="rounded-md border border-cyan/20 bg-ink/60 px-1.5 py-0.5 font-mono text-[0.78rem] text-cyan">1</code> for the <strong class="font-semibold text-[#DFF6FF]">Analyst</strong> dashboard or <code class="rounded-md border border-cyan/20 bg-ink/60 px-1.5 py-0.5 font-mono text-[0.78rem] text-cyan">2</code> for the <strong class="font-semibold text-[#DFF6FF]">Admin</strong> dashboard. No password required.
     </p>
 </div>
 
@@ -47,7 +47,7 @@
             type="text"
             inputmode="email"
             autocomplete="username"
-            placeholder="you@example.com or 1"
+            placeholder="Enter 1 (Analyst) or 2 (Admin)"
             value="{{ form.get('email', '') if form else '' }}"
             required
         >
@@ -65,7 +65,7 @@
                 name="password"
                 type="password"
                 autocomplete="current-password"
-                placeholder="Any password"
+                placeholder="Optional — not checked"
             >
             <button class="absolute top-1/2 right-2.5 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6F87A6] transition-colors hover:bg-azure/10 hover:text-[#B9EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false">
                 <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
