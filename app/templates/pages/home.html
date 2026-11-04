@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+
+{% block title %}DeceptiScan — See the threat before you click{% endblock %}
+
+{% block content %}
+<section class="hero" id="overview">
+    <div class="hero-grid-bg" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-a" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow-b" aria-hidden="true"></div>
+
+    <div class="container hero-layout">
+        <div class="hero-copy">
+            <span class="eyebrow">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                Heuristic threat analysis
+            </span>
+
+            <h1>Detect deception<br>before the <span class="grad-text">click.</span></h1>
+
+            <p class="lede">
+                DeceptiScan inspects domains and URLs for lookalike patterns, phishing cues,
+                and structural red flags — then explains every risk score in language you can act on.
+            </p>
+
+            <form class="scan-form" id="scan" novalidate>
+                <div class="scan-field">
+                    <span class="field-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none">
+                            <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="1.7"/>
+                            <path d="m16.2 16.2 4.1 4.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            <path d="M7.5 10.5h6M10.5 7.5v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+                        </svg>
+                    </span>
+                    <label class="sr-only" for="url-input">Enter a domain or URL</label>
+                    <input
+                        id="url-input"
+                        name="url"
+                        type="text"
+                        placeholder="Enter a domain or URL — e.g. example.com/login"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        aria-describedby="scan-help"
+                    >
+                    <button class="btn btn-primary scan-btn" id="scan-btn" type="submit">
+                        <span class="btn-label">Analyze URL</span>
+                        <svg class="btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+                <p class="scan-help" id="scan-help">
+                    Instant heuristic preview · runs locally in your browser
+                    <span class="form-status" id="form-status" role="status" aria-live="polite"></span>
+                </p>
+            </form>
+
+            <div class="samples" aria-label="Sample URLs">
+                <span>Try a sample</span>
+                <button class="chip" type="button" data-sample="paypa1-secure-login.com/verify/account">paypa1-secure-login.com</button>
+                <button class="chip" type="button" data-sample="http://192.168.4.21/account/update">192.168.4.21/account</button>
+                <button class="chip" type="button" data-sample="https://github.com/login">github.com/login</button>
+            </div>
+
+            <dl class="hero-stats">
+                <div>
+                    <dt>18+</dt>
+                    <dd>Heuristic signals</dd>
+                </div>
+                <div>
+                    <dt>3</dt>
+                    <dd>Risk classifications</dd>
+                </div>
+                <div>
+                    <dt>0</dt>
+                    <dd>Black-box scores</dd>
+                </div>
+            </dl>
+        </div>
+
+        <aside class="analysis-card reveal" id="analysis-card" aria-label="Heuristic analysis preview">
+            <span class="card-orbit card-orbit-a" aria-hidden="true"></span>
+            <span class="card-orbit card-orbit-b" aria-hidden="true"></span>
+
+            <div class="analysis-head">
+                <span class="analysis-title"><span class="live-dot" aria-hidden="true"></span> Heuristic preview</span>
+                <span class="analysis-tag">Live demo</span>
+            </div>
+
+            <div class="url-strip">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.4 6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    <path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                </svg>
+                <span class="url-text" id="preview-url-text" title="paypa1-secure-login.com/verify/account">paypa1-secure-login.com/verify/account</span>
+            </div>
+
+            <div class="score-row">
+                <div class="score-ring" id="score-ring" style="--score: 63; --ring-color: var(--high);" role="img" aria-label="Risk score 63 out of 100">
+                    <div class="score-inner">
+                        <span class="score-value" id="score-value">63</span>
+                        <span class="score-max">/100</span>
+                    </div>
+                </div>
+                <div class="score-copy">
+                    <span class="risk-pill" id="risk-pill" data-tone="high">High risk</span>
+                    <p class="score-summary" id="risk-summary">Brand impersonation paired with credential-harvesting keywords.</p>
+                    <span class="signal-count" id="signal-count">3 signals detected</span>
+                </div>
+            </div>
+
+            <ul class="signal-list" id="signal-list" aria-live="polite">
+                <li class="signal-item" data-tone="high">
+                    <span class="signal-dot" aria-hidden="true"></span>
+                    <span class="signal-copy">
+                        <strong>Lookalike brand token</strong>
+                        <span>&ldquo;paypa1&rdquo; resembles PayPal</span>
+                    </span>
+                    <em class="signal-badge">High</em>
+                </li>
+                <li class="signal-item" data-tone="medium">
+                    <span class="signal-dot" aria-hidden="true"></span>
+                    <span class="signal-copy">
+                        <strong>Credential keywords in URL</strong>
+                        <span>login, secure, verify, account</span>
+                    </span>
+                    <em class="signal-badge">Medium</em>
+                </li>
+                <li class="signal-item" data-tone="low">
+                    <span class="signal-dot" aria-hidden="true"></span>
+                    <span class="signal-copy">
+                        <strong>Hyphenated host</strong>
+                        <span>Compound names often imitate brands</span>
+                    </span>
+                    <em class="signal-badge">Low</em>
+                </li>
+            </ul>
+
+            <div class="analysis-foot">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                    <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span>Every signal is weighted and explained — no black-box verdicts.</span>
+            </div>
+        </aside>
+    </div>
+
+    <div class="container">
+        <div class="trust-strip reveal">
+            <span class="trust-label">Built for transparent review</span>
+            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Lookalike detection</span>
+            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Phishing indicators</span>
+            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Explainable scores</span>
+            <span class="trust-item"><span class="trust-check" aria-hidden="true">✓</span> Assessment history</span>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="detect">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow eyebrow-sm">Detection surface</span>
+            <h2>Everything that makes a link <span class="grad-text">look wrong.</span></h2>
+            <p>
+                DeceptiScan combines independent heuristic checks instead of relying on a single
+                blocklist. Each signal contributes a visible, weighted reason.
+            </p>
+        </div>
+
+        <div class="feature-grid">
+            <article class="feature-card reveal">
+                <span class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="m15.4 15.4 4.1 4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        <path d="M8.2 8.7h4.6M10.5 6.4v4.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".6"/>
+                    </svg>
+                </span>
+                <h3>Lookalike domains</h3>
+                <p>Leetspeak substitutions, typosquatting, homoglyphs, and brand tokens embedded in unexpected hosts.</p>
+                <span class="feature-tag">Impersonation</span>
+            </article>
+
+            <article class="feature-card reveal">
+                <span class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M9 7H5v12h4M15 7h4v12h-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M12 5v14M8.5 8.5 12 5l3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <h3>URL structure</h3>
+                <p>Raw IP hosts, excessive subdomain depth, encoded characters, hyphens, and unusually long paths.</p>
+                <span class="feature-tag">Structure</span>
+            </article>
+
+            <article class="feature-card reveal">
+                <span class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <rect x="5" y="10" width="14" height="10" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M8.5 10V7.8a3.5 3.5 0 0 1 7 0V10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        <circle cx="12" cy="15" r="1.4" fill="currentColor"/>
+                    </svg>
+                </span>
+                <h3>Phishing cues</h3>
+                <p>Credential-harvesting terms such as login, verify, secure, account, and password in risky contexts.</p>
+                <span class="feature-tag">Behavioral</span>
+            </article>
+
+            <article class="feature-card reveal">
+                <span class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        <path d="M7.5 15.5v-4M12 15.5V8M16.5 15.5v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        <circle cx="16.5" cy="6.5" r="1.3" fill="currentColor" opacity=".7"/>
+                    </svg>
+                </span>
+                <h3>Infrastructure hints</h3>
+                <p>Risk-prone TLDs, non-standard ports, URL shorteners, open-redirect parameters, and executable files.</p>
+                <span class="feature-tag">Context</span>
+            </article>
+
+            <article class="feature-card reveal">
+                <span class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M9 12h6M12 9v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".65"/>
+                    </svg>
+                </span>
+                <h3>Explainable scoring</h3>
+                <p>Weighted signals roll up into a 0–100 score, with a plain-language reason for every point.</p>
+                <span class="feature-tag">Transparency</span>
+            </article>
+
+            <article class="feature-card reveal">
+                <span class="feature-icon">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M6 5.5h9l3 3V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M8.5 11h6M8.5 14h6M8.5 17h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+                    </svg>
+                </span>
+                <h3>Assessment records</h3>
+                <p>Each assessment is structured for later review, comparison, and security reporting.</p>
+                <span class="feature-tag">Audit-ready</span>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section section-tinted" id="how">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow eyebrow-sm">How it works</span>
+            <h2>From pasted link to <span class="grad-text">explained verdict.</span></h2>
+            <p>A four-stage pipeline keeps the analysis inspectable at every step.</p>
+        </div>
+
+        <ol class="steps">
+            <li class="step reveal">
+                <div class="step-top">
+                    <span class="step-number">01</span>
+                    <span class="step-line" aria-hidden="true"></span>
+                </div>
+                <h3>Submit</h3>
+                <p>Paste a bare domain or a full URL into the scanner.</p>
+            </li>
+            <li class="step reveal">
+                <div class="step-top">
+                    <span class="step-number">02</span>
+                    <span class="step-line" aria-hidden="true"></span>
+                </div>
+                <h3>Evaluate</h3>
+                <p>Weighted heuristics inspect structure, tokens, and impersonation patterns.</p>
+            </li>
+            <li class="step reveal">
+                <div class="step-top">
+                    <span class="step-number">03</span>
+                    <span class="step-line" aria-hidden="true"></span>
+                </div>
+                <h3>Classify</h3>
+                <p>The score maps to Low, Medium, or High risk with a clear rationale.</p>
+            </li>
+            <li class="step reveal">
+                <div class="step-top">
+                    <span class="step-number">04</span>
+                    <span class="step-line" aria-hidden="true"></span>
+                </div>
+                <h3>Explain</h3>
+                <p>Review the signal-by-signal breakdown and keep the assessment on record.</p>
+            </li>
+        </ol>
+    </div>
+</section>
+
+<section class="section" id="tiers">
+    <div class="container">
+        <div class="section-head reveal">
+            <span class="eyebrow eyebrow-sm">Risk tiers</span>
+            <h2>Three verdicts. <span class="grad-text">No ambiguity.</span></h2>
+            <p>The final score is always paired with the indicators that produced it.</p>
+        </div>
+
+        <div class="tier-grid">
+            <article class="tier-card tier-low reveal">
+                <div class="tier-head">
+                    <span class="tier-dot" aria-hidden="true"></span>
+                    <h3>Low risk</h3>
+                    <span class="tier-range">0–24</span>
+                </div>
+                <p class="tier-score">Conventional structure with no strong impersonation signals.</p>
+                <ul>
+                    <li>Standard domain shape</li>
+                    <li>No high-weight indicators</li>
+                    <li>Continue normally, stay alert</li>
+                </ul>
+            </article>
+
+            <article class="tier-card tier-medium reveal">
+                <div class="tier-head">
+                    <span class="tier-dot" aria-hidden="true"></span>
+                    <h3>Medium risk</h3>
+                    <span class="tier-range">25–54</span>
+                </div>
+                <p class="tier-score">Mixed signals that warrant verification before you interact.</p>
+                <ul>
+                    <li>Some suspicious traits</li>
+                    <li>Weak or conflicting context</li>
+                    <li>Confirm the sender independently</li>
+                </ul>
+            </article>
+
+            <article class="tier-card tier-high reveal">
+                <div class="tier-head">
+                    <span class="tier-dot" aria-hidden="true"></span>
+                    <h3>High risk</h3>
+                    <span class="tier-range">55–100</span>
+                </div>
+                <p class="tier-score">Impersonation or phishing patterns are present in the URL.</p>
+                <ul>
+                    <li>Brand or domain impersonation</li>
+                    <li>Credential-harvesting cues</li>
+                    <li>Avoid entry of data or payment</li>
+                </ul>
+            </article>
+        </div>
+    </div>
+</section>
+
+<section class="section cta-section">
+    <div class="container">
+        <div class="cta-panel reveal">
+            <div class="cta-grid" aria-hidden="true"></div>
+            <div class="cta-copy">
+                <span class="eyebrow eyebrow-sm">Start an assessment</span>
+                <h2>Paste a link.<br>Get a verdict you can <span class="grad-text">understand.</span></h2>
+                <p>Test the heuristic preview now. No account, no tracking, no black box.</p>
+            </div>
+            <div class="cta-actions">
+                <button class="btn btn-primary" id="cta-scan" type="button">
+                    Analyze a URL
+                    <svg class="btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+                <span class="cta-note">Instant preview · explainable scoring</span>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/home.js') }}" defer></script>
+{% endblock %}

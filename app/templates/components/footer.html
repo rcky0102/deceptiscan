@@ -1,0 +1,31 @@
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div class="footer-brand">
+            <a class="brand" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+                <img src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
+                <span class="brand-text">Decepti<span>Scan</span></span>
+            </a>
+            <p>A domain and URL risk detection system built on transparent, heuristic-based evaluation.</p>
+        </div>
+
+        <nav class="footer-col" aria-label="Explore">
+            <h3>Explore</h3>
+            <a href="#overview">Overview</a>
+            <a href="#detect">Detection</a>
+            <a href="#how">How it works</a>
+            <a href="#tiers">Risk tiers</a>
+        </nav>
+
+        <div class="footer-col">
+            <h3>System</h3>
+            <span>Heuristic engine v0.1</span>
+            <span>Flask · Python</span>
+            <span>Explainable scoring</span>
+        </div>
+    </div>
+
+    <div class="container footer-bottom">
+        <span>&copy; 2026 DeceptiScan. Domain &amp; URL risk analysis.</span>
+        <span class="footer-status"><span class="pulse-dot" aria-hidden="true"></span> Heuristic engine online</span>
+    </div>
+</footer>
