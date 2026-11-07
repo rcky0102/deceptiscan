@@ -9,6 +9,7 @@
     if (!scanForm) return;
 
     const analyzeUrl = scanForm.dataset.analyzeUrl || "/scan/analyze";
+    const exportUrlTemplate = scanForm.dataset.exportUrl || "";
     const urlInput = document.getElementById("scan-url");
     const scanBtn = document.getElementById("scan-submit");
     const scanLabel = scanBtn.querySelector(".btn-label");
@@ -25,6 +26,22 @@
     const riskSummary = document.getElementById("risk-summary");
     const signalCount = document.getElementById("signal-count");
     const signalList = document.getElementById("signal-list");
+    const exportLink = document.getElementById("scan-export");
+
+    const hideExport = () => {
+        if (!exportLink) return;
+        exportLink.style.display = "none";
+        exportLink.setAttribute("href", "#");
+    };
+
+    const showExport = (assessmentId) => {
+        if (!exportLink || !assessmentId || !exportUrlTemplate) return;
+        exportLink.href = exportUrlTemplate.replace(
+            "__ID__",
+            encodeURIComponent(assessmentId)
+        );
+        exportLink.style.display = "inline-flex";
+    };
 
     const LEVELS = {
         high: {
@@ -276,6 +293,12 @@
         renderHttp(result.http);
         renderVirusTotal(result.virustotal);
 
+        if (result.assessment_id) {
+            showExport(result.assessment_id);
+        } else {
+            hideExport();
+        }
+
         resultTag.textContent = "Live";
     }
 
@@ -296,16 +319,17 @@
 
     function showError(message) {
         status.textContent = message;
-        status.classList.remove("text-cyan");
+        status.classList.remove("text-cyan", "text-medium");
         status.classList.add("text-high");
         scanField.classList.remove("border-cyan/20");
         FIELD_ERROR.forEach((name) => scanField.classList.add(name));
+        hideExport();
         setCardScanning(false);
     }
 
     function clearStatus() {
         status.textContent = "";
-        status.classList.remove("text-high");
+        status.classList.remove("text-high", "text-medium");
         status.classList.add("text-cyan");
         scanField.classList.add("border-cyan/20");
         FIELD_ERROR.forEach((name) => scanField.classList.remove(name));
@@ -330,6 +354,7 @@
 
         setScanLoading(true);
         setCardScanning(true);
+        hideExport();
 
         try {
             const response = await fetch(analyzeUrl, {
@@ -353,6 +378,13 @@
             }
 
             render(data);
+
+            if (data.saved === false && data.save_error) {
+                status.textContent = data.save_error;
+                status.classList.remove("text-cyan");
+                status.classList.add("text-medium");
+            }
+
             setCardScanning(false);
         } catch (error) {
             if (error.name === "AbortError") return;

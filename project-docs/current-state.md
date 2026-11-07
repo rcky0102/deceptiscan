@@ -40,13 +40,37 @@ VirusTotal intelligence.
 - Analyst and admin routes are guarded against cross-role access.
 - Responsive, collapsible sidebar with desktop rail mode and mobile drawer,
   persisted in `localStorage`.
-- A single global sidebar (`components/sidebar.html`) is now shared by both
-  roles. It shows common links (Overview, New scan, Back to site) plus
-  role-specific links:
+- A single global sidebar (`components/sidebar.html`) is shared by both roles
+  with active-state highlighting. Common links: Overview, New scan, Back to
+  site. Role-specific:
   - Admin: User management, System health, Audit log.
   - Analyst: Recent assessments, Risk insights.
-- Top bar with contextual search (users vs. assessments), user menu, and logout
-  confirmation dialog.
+- Top bar with contextual titles/search, user menu, and logout dialog.
+
+### Analyst Overview (live)
+- Metrics, risk distribution, recent assessments, and top signal categories are
+  computed from stored assessments (no longer hard-coded).
+- Empty states guide the user to run their first scan.
+
+### Recent Assessments
+- Full scan history at `/analyst/assessments` with risk-level filters and the
+  top-bar search.
+- Each row links to a downloadable PDF report.
+
+### Risk Insights
+- `/analyst/insights` aggregates total/average score, risk mix, VirusTotal
+  flags, 7-day activity, and top signal categories.
+- One-click PDF export of the insights report.
+
+### Assessment Persistence & PDF
+- Every completed scan is saved to Supabase (`public.assessments`) using the
+  signed-in user's session, so RLS scopes each analyst to their own rows.
+- Requires applying
+  `supabase/migrations/20261107070004_create_assessments.sql` once.
+- New Scan results expose an "Export PDF" action once saved.
+- ReportLab generates per-assessment and insights PDFs.
+- If the table is missing or the session cannot be restored, pages show an
+  "Assessment storage unavailable" banner instead of failing.
 
 ### Public Site
 - Landing page with overview, detection, "how it works", risk tiers, and a
@@ -60,21 +84,17 @@ VirusTotal intelligence.
 
 ## Demo / Static Content (Not Yet Backed by Data)
 
-- All dashboard metrics (assessment counts, risk distribution, system health,
-  audit log entries) are hard-coded sample values.
-- Admin "User management" table is static demo data; there is no CRUD UI wired
-  to `Profile.list_all()` / `Profile.update()`.
-- Analyst "Recent assessments", "Risk insights", and "Top signal categories" are
-  static.
+- Admin dashboard metrics, "User management", "System health", and "Audit log"
+  remain hard-coded sample values.
 - Landing page scan produces a client-side preview only; results are not
-  persisted or sent to a backend.
-- New Scan results are not yet saved to an assessments table or shown in
-  dashboard history.
+  persisted or sent to a backend (use the signed-in New Scan page for real,
+  stored scans).
 
 ## Known Gaps & Risks
 
-- **Scan persistence** — the scan API works, but results are not stored and
-  dashboard history remains static.
+- **Supabase migration required** — assessment pages need the
+  `public.assessments` migration applied and a valid user session (tokens) so
+  RLS allows reads/writes.
 - **VirusTotal key** — lookups are skipped unless `VIRUSTOTAL_API_KEY` is set.
 - **SSRF** — the scan API blocks private/loopback/reserved targets and validates
   redirects; review if you deploy behind unusual network topologies.
@@ -90,28 +110,22 @@ VirusTotal intelligence.
 - **Encoding** — some template titles/comments display UTF-8 dash characters
   oddly in certain terminals (cosmetic).
 
-## Recent Change (Uncommitted)
+## Recent Changes (Uncommitted)
 
-Global sidebar consolidation:
-
-- Added `app/templates/components/sidebar.html` — one role-aware sidebar.
-- Updated `app/templates/layouts/dashboard.html` to include the single
-  component instead of branching by role.
-- Deleted `app/templates/admin/sidebar.html` and
-  `app/templates/analyst/sidebar.html`.
-- Added `id="overview"` to the analyst dashboard header for anchor navigation.
-- `app/static/css/sidebar.css` has local modifications (see `git diff`).
-
-Both dashboard templates render successfully with the shared sidebar.
+- Global sidebar consolidation with active states per page.
+- New Scan page backed by the Python scan API, with persisted results.
+- Live Overview, Recent Assessments, and Risk Insights pages for analysts.
+- PDF export for individual assessments and the insights report (ReportLab).
+- Supabase-backed assessment store (`public.assessments` migration).
 
 ## Suggested Next Steps
 
 1. Wire the admin user directory to the `Profile` model (list, search, role
    change, archive/restore).
-2. Build a server-side scan API and persist assessment history; replace demo
-   dashboard data with real queries.
+2. Apply the assessments migration in each Supabase environment
+   (`supabase db push` or the SQL editor).
 3. Add a test suite (pytest + Flask test client) covering auth, RBAC, profile,
-   and PSGC endpoints.
+   scans, assessments, and PDF export.
 4. Add CSRF protection (Flask-WTF) to all state-changing forms.
 5. Move pending OAuth state to a durable/shared store (e.g., Redis or a signed
    token) for multi-worker deployments.

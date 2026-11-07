@@ -23,6 +23,8 @@ HTTP inspection, and the optional VirusTotal API.
 | Auth + data | Supabase 2.34.1 (`supabase-py`, `supabase_auth`) |
 | Config | `python-dotenv` |
 | Scanning | `urllib.parse`, `re`, `tldextract`, `dnspython`, `requests`, VirusTotal API |
+| Assessment history | Supabase Postgres (`public.assessments`) |
+| PDF reports | ReportLab 5.1.0 |
 | Styling | Tailwind CSS 4.3.4 (`@tailwindcss/cli`) |
 | Frontend | Vanilla JavaScript in `app/static/js` |
 | Database | Supabase Postgres with RLS + triggers |
@@ -45,13 +47,16 @@ deceptiscan/
 │   │   ├── dashboard.py       # role-based dashboard routing
 │   │   └── profile.py         # signed-in user's profile CRUD page
 │   ├── services/
-│   │   ├── auth_service.py    # Supabase Auth orchestration
-│   │   ├── profile_service.py # validation + session user payload
-│   │   └── psgc.py            # cached Philippine address lookups
+│   │   ├── auth_service.py      # Supabase Auth orchestration
+│   │   ├── profile_service.py   # validation + session user payload
+│   │   ├── psgc.py              # cached Philippine address lookups
+│   │   ├── scan_service.py      # URL scan engine (DNS/HTTP/VirusTotal)
+│   │   ├── assessment_store.py  # Supabase assessment history + stats
+│   │   └── pdf_report.py        # ReportLab PDF generation
 │   ├── static/
 │   │   ├── css/{output.css, sidebar.css}
 │   │   ├── src/input.css      # Tailwind entry point
-│   │   ├── js/{home,auth,address,dashboard}.js
+│   │   ├── js/{home,auth,address,dashboard,scan}.js
 │   │   └── images/logo.svg
 │   └── templates/
 │       ├── base.html          # public site shell
@@ -60,13 +65,15 @@ deceptiscan/
 │       ├── pages/home.html
 │       ├── auth/{login,register,complete_profile,_google_button}.html
 │       ├── admin/dashboard.html
-│       ├── analyst/dashboard.html
+│       ├── analyst/{dashboard,scan,assessments,insights}.html
 │       └── profile/edit.html
+├── instance/                  # SQLite assessment DB (gitignored)
 ├── supabase/
 │   ├── config.toml
 │   └── migrations/
 │       ├── 20261107070002_create_profiles.sql
-│       └── 20261107070003_create_profile_on_signup.sql
+│       ├── 20261107070003_create_profile_on_signup.sql
+│       └── 20261107070004_create_assessments.sql
 ├── project-docs/              # this documentation set
 ├── app.py / run.py            # entry points
 ├── config.py                  # Flask Config object
@@ -107,6 +114,14 @@ deceptiscan/
   redirects with `requests`, and optionally cross-checks VirusTotal. It refuses
   private/loopback/reserved targets (SSRF guard) and returns a weighted,
   explainable risk score as JSON.
+- **Assessment store** — `app/services/assessment_store.py` persists each scan
+  in the Supabase `public.assessments` table using a client authenticated with
+  the current user's session, so row level security scopes reads/writes. It
+  powers the Overview metrics, Recent Assessments list, Risk Insights
+  aggregates, and PDF exports. Admins can aggregate across all users. Apply
+  `supabase/migrations/20261107070004_create_assessments.sql` before first use.
+- **PDF reports** — `app/services/pdf_report.py` builds assessment and insights
+  PDFs with ReportLab (Arial/DejaVu when available, Helvetica fallback).
 
 ## Routes
 
@@ -125,8 +140,12 @@ deceptiscan/
 | GET | `/address/barangays` | `address.barangays` | PSGC barangays |
 | GET | `/dashboard` | `dashboard.index` | Redirect by role |
 | GET | `/scan` | `dashboard.scan` | New Scan page (any signed-in user) |
-| POST | `/scan/analyze` | `dashboard.analyze_scan` | Run a URL scan, returns JSON |
-| GET | `/analyst/dashboard` | `dashboard.analyst` | Analyst workspace (admins redirected) |
+| POST | `/scan/analyze` | `dashboard.analyze_scan` | Run and persist a URL scan, returns JSON |
+| GET | `/analyst/dashboard` | `dashboard.analyst` | Overview with live metrics (admins redirected) |
+| GET | `/analyst/assessments` | `dashboard.assessments` | Assessment history with risk filters |
+| GET | `/analyst/insights` | `dashboard.insights` | Aggregated risk insights |
+| GET | `/assessments/<id>/export.pdf` | `dashboard.assessment_export` | PDF report for one assessment |
+| GET | `/insights/export.pdf` | `dashboard.insights_export` | PDF risk insights report |
 | GET | `/admin/dashboard` | `dashboard.admin` | Admin console (analysts redirected) |
 | GET/POST | `/profile/` | `profile.edit` / `profile.save` | View/update own profile |
 
@@ -181,10 +200,13 @@ Security enforced in `20261107070002_create_profiles.sql`:
    SUPABASE_URL=...
    SUPABASE_KEY=...
    SUPABASE_SERVICE_KEY=...   # optional but recommended for server-side fallbacks
+   VIRUSTOTAL_API_KEY=...     # optional; enables VirusTotal intelligence
    SECRET_KEY=...
    OAUTH_REDIRECT_URL=...     # optional; defaults to the local callback URL
    ```
-4. Apply the Supabase migrations in `supabase/migrations`.
+4. Apply the Supabase migrations in `supabase/migrations` (`supabase db push`
+   or run the SQL in the Supabase SQL editor). The assessments feature requires
+   `20261107070004_create_assessments.sql`.
 5. Run the app:
    ```powershell
    python run.py    # http://127.0.0.1:5000
@@ -203,6 +225,7 @@ Security enforced in `20261107070002_create_profiles.sql`:
 | `PSGC_API_BASE_URL` | No | Override PSGC API base |
 | `PSGC_CACHE_TTL` | No | PSGC cache TTL in seconds (default 86400) |
 | `PSGC_TIMEOUT` | No | PSGC request timeout (default 10s) |
+
 
 ## Conventions
 

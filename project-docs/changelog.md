@@ -13,15 +13,26 @@ lightweight, commit-oriented history rather than strict semantic versioning.
 - `POST /scan/analyze` JSON endpoint with SSRF protections (private, loopback,
   and reserved targets are refused; redirect hops are validated).
 - DNS, HTTP response, and VirusTotal intelligence panels on the scan page.
-- New dependencies: `tldextract`, `dnspython`, and `requests`.
+- Supabase assessment store (`app/services/assessment_store.py`) that persists
+  every scan to `public.assessments`; powers history and aggregates.
+- Migration `20261107070004_create_assessments.sql` with RLS (owners + admins)
+  and indexes on user, date, and risk level.
+- Live analyst Overview, Recent Assessments (`/analyst/assessments`), and Risk
+  Insights (`/analyst/insights`) pages.
+- ReportLab PDF reports for individual assessments
+  (`/assessments/<id>/export.pdf`) and risk insights (`/insights/export.pdf`),
+  with export actions on the New Scan and Risk Insights pages.
+- New dependencies: `tldextract`, `dnspython`, `requests`, and `reportlab`.
 
 ### Changed
 - Consolidated the admin and analyst sidebars into a single global component
-  (`app/templates/components/sidebar.html`).
+  (`app/templates/components/sidebar.html`) with per-page active states.
 - `layouts/dashboard.html` now includes the shared sidebar instead of branching
   by role.
-- Added `id="overview"` to the analyst dashboard header so the shared "Overview"
-  anchor resolves.
+- Analyst Overview metrics, risk distribution, recent assessments, and top
+  signals are now computed from stored assessments.
+- Sidebar "Recent assessments" and "Risk insights" now open dedicated pages
+  instead of scrolling to dashboard sections.
 
 ### Removed
 - `app/templates/admin/sidebar.html`

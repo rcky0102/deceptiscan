@@ -1,0 +1,176 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Risk insights — DeceptiScan{% endblock %}
+
+{% block content %}
+{% set counts = stats.counts %}
+{% set percentages = stats.percentages %}
+{% set medium_end = percentages.high + percentages.medium %}
+<div class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 pt-1" id="insights-overview">
+        <div>
+            <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Analytics</p>
+            <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">Risk insights.</h1>
+            <p class="mt-2 max-w-[620px] text-[0.88rem] leading-[1.6] text-muted">Aggregate patterns across your assessments — risk mix, signal frequency, and recent activity.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.assessments') }}">Assessments</a>
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 py-2.5 text-[0.82rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" href="{{ url_for('dashboard.insights_export') }}">
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 14.5V16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Export PDF
+            </a>
+        </div>
+    </div>
+
+    {% if store_error %}
+    <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
+        <strong class="font-semibold">Assessment storage unavailable.</strong> {{ store_error }}
+    </div>
+    {% elif stats.total == 0 %}
+    <div class="rounded-2xl border border-cyan/10 bg-azure/[0.07] px-5 py-4 text-[0.82rem] text-[#A9BED9]">
+        No assessment data yet. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.scan') }}">Run a scan</a> to start building insights.
+    </div>
+    {% endif %}
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Assessments</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#F2FAFF]">{{ stats.total }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Across {{ stats.unique_domains }} domain{{ '' if stats.unique_domains == 1 else 's' }}</p>
+        </article>
+        <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Average score</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#8FE9FF]">{{ stats.average_score }}<span class="text-[1rem] text-[#6F87A6]">/100</span></p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Mean risk across all scans</p>
+        </article>
+        <article class="rounded-2xl border border-high/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">VirusTotal flagged</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFB3C2]">{{ stats.virus_total_flagged }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Flagged malicious by vendors</p>
+        </article>
+        <article class="rounded-2xl border border-low/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Low risk</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#9CF4D2]">{{ counts.low }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">{{ percentages.low }}% of assessments</p>
+        </article>
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="distribution-title">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="distribution-title">Risk distribution</h2>
+                    <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Share of assessments by level</p>
+                </div>
+                <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FE9FF] uppercase">{{ stats.total }} total</span>
+            </div>
+
+            <div class="mt-5 flex flex-col items-center gap-6 sm:flex-row">
+                <div class="relative grid h-40 w-40 shrink-0 place-items-center rounded-full shadow-[0_0_38px_-16px_rgba(8,124,167,0.8)]" style="background: conic-gradient(#FF5F7E 0 {{ percentages.high }}%, #FFC24B {{ percentages.high }}% {{ medium_end }}%, #3BE3A4 {{ medium_end }}% 100%);">
+                    <div class="grid h-[calc(100%-28px)] w-[calc(100%-28px)] place-items-center rounded-full bg-[#081427] text-center shadow-[inset_0_0_24px_rgba(0,0,0,0.5)]">
+                        <div>
+                            <p class="font-display text-2xl leading-none font-bold text-[#F2FAFF]">{{ stats.total }}</p>
+                            <p class="mt-1 text-[0.56rem] tracking-[0.12em] text-[#6F87A6] uppercase">Total scans</p>
+                        </div>
+                    </div>
+                </div>
+
+                <ul class="w-full space-y-4">
+                    <li>
+                        <div class="mb-1.5 flex items-center justify-between text-[0.78rem]">
+                            <span class="inline-flex items-center gap-2 text-[#A9BED9]"><span class="h-2 w-2 rounded-full bg-high"></span>High risk</span>
+                            <span class="font-mono text-[0.72rem] text-[#8199B8]">{{ counts.high }} · {{ percentages.high }}%</span>
+                        </div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full rounded-full bg-gradient-to-r from-high to-high/30" style="width: {{ percentages.high }}%;"></div></div>
+                    </li>
+                    <li>
+                        <div class="mb-1.5 flex items-center justify-between text-[0.78rem]">
+                            <span class="inline-flex items-center gap-2 text-[#A9BED9]"><span class="h-2 w-2 rounded-full bg-medium"></span>Medium risk</span>
+                            <span class="font-mono text-[0.72rem] text-[#8199B8]">{{ counts.medium }} · {{ percentages.medium }}%</span>
+                        </div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full rounded-full bg-gradient-to-r from-medium to-medium/30" style="width: {{ percentages.medium }}%;"></div></div>
+                    </li>
+                    <li>
+                        <div class="mb-1.5 flex items-center justify-between text-[0.78rem]">
+                            <span class="inline-flex items-center gap-2 text-[#A9BED9]"><span class="h-2 w-2 rounded-full bg-low"></span>Low risk</span>
+                            <span class="font-mono text-[0.72rem] text-[#8199B8]">{{ counts.low }} · {{ percentages.low }}%</span>
+                        </div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full rounded-full bg-gradient-to-r from-low to-low/30" style="width: {{ percentages.low }}%;"></div></div>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="activity-title">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="activity-title">Activity</h2>
+                    <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Assessments over the last 7 days</p>
+                </div>
+                <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FE9FF] uppercase">7 days</span>
+            </div>
+
+            <div class="mt-6 flex h-[150px] items-end gap-2">
+                {% for bucket in stats.last7 %}
+                <div class="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                    <span class="font-mono text-[0.62rem] text-[#8199B8]">{{ bucket.count }}</span>
+                    <div class="flex w-full flex-1 items-end">
+                        <div class="w-full rounded-t-md bg-gradient-to-t from-cyan/25 to-cyan" style="height: {{ bucket.percent if bucket.percent > 0 else 4 }}%;" title="{{ bucket.date }}: {{ bucket.count }} assessment(s)"></div>
+                    </div>
+                    <span class="text-[0.6rem] font-medium tracking-[0.04em] text-[#5F7897] uppercase">{{ bucket.label }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="signals-title">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="signals-title">Top signal categories</h2>
+                <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Most frequent indicators across assessments</p>
+            </div>
+            <svg class="h-4.5 w-4.5 text-[#5E7593]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M7.5 15.5v-4M12 15.5V8M16.5 15.5v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        {% if stats.top_signals %}
+        <ul class="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            {% for signal in stats.top_signals %}
+            <li>
+                <div class="mb-1.5 flex items-center justify-between text-[0.75rem]">
+                    <span class="text-[#A9BED9]">{{ signal.title }}</span>
+                    <span class="font-mono text-[0.68rem] text-[#8199B8]">{{ signal.count }} · {{ signal.percent }}%</span>
+                </div>
+                <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]">
+                    <div class="h-full rounded-full bg-gradient-to-r from-cyan to-cyan/25" style="width: {{ signal.percent }}%;"></div>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mt-5 text-[0.8rem] text-[#6F87A6]">No signals recorded yet.</p>
+        {% endif %}
+    </section>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cyan/10 bg-azure/[0.07] px-5 py-4">
+        <div class="flex items-center gap-3">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan/20 bg-azure/15 text-[#6FE0FF]">
+                <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <div>
+                <p class="text-[0.82rem] font-semibold text-[#EAF5FF]">Export this report</p>
+                <p class="text-[0.7rem] text-[#6F87A6]">Download a PDF summary of your risk distribution, activity, and top signals.</p>
+            </div>
+        </div>
+        <a class="inline-flex items-center gap-1.5 rounded-lg border border-cyan/20 bg-azure/15 px-3.5 py-2 text-[0.76rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.insights_export') }}">Export PDF</a>
+    </div>
+</div>
+{% endblock %}

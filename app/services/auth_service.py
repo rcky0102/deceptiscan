@@ -151,10 +151,14 @@ def supabase_for_session(flask_session):
     if refreshed is not None:
         flask_session["access_token"] = refreshed.access_token
         flask_session["refresh_token"] = refreshed.refresh_token
-        try:
-            client.postgrest.auth(refreshed.access_token)
-        except Exception:
-            pass
+
+    # Ensure PostgREST queries carry the user's JWT so row level security
+    # scopes them to the signed-in user even when no refresh was needed.
+    active_token = refreshed.access_token if refreshed is not None else access_token
+    try:
+        client.postgrest.auth(active_token)
+    except Exception:
+        pass
 
     return client
 

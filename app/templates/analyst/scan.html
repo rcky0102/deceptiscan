@@ -27,7 +27,7 @@
                     <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FE9FF] uppercase">Heuristic</span>
                 </div>
 
-                <form class="mt-5" id="scan-form" data-analyze-url="{{ url_for('dashboard.analyze_scan') }}" novalidate>
+                <form class="mt-5" id="scan-form" data-analyze-url="{{ url_for('dashboard.analyze_scan') }}" data-export-url="{{ url_for('dashboard.assessment_export', assessment_id='__ID__') }}" novalidate>
                     <div class="scan-field flex flex-wrap items-center gap-2 rounded-2xl border border-cyan/20 bg-[#061125]/70 p-[7px] shadow-[0_20px_50px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md transition duration-300 focus-within:border-cyan/60 focus-within:ring-4 focus-within:ring-azure/20 sm:flex-nowrap">
                         <span class="grid h-[42px] w-[42px] shrink-0 place-items-center text-[#5E93B4] max-[620px]:w-[34px]" aria-hidden="true">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
@@ -132,12 +132,23 @@
                     </li>
                 </ul>
 
-                <div class="mt-4 flex items-center gap-2.5 border-t border-dashed border-cyan/10 pt-3.5 text-[0.69rem] leading-[1.45] text-[#7189A7]">
-                    <svg class="h-[18px] w-[18px] shrink-0 text-[#4F8FB5]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                        <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    <span>Analysis combines URL structure, DNS, HTTP response, and VirusTotal intelligence.</span>
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-cyan/10 pt-3.5 text-[0.69rem] leading-[1.45] text-[#7189A7]">
+                    <div class="flex items-center gap-2.5">
+                        <svg class="h-[18px] w-[18px] shrink-0 text-[#4F8FB5]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span>Analysis combines URL structure, DNS, HTTP response, and VirusTotal intelligence.</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a class="inline-flex items-center gap-1.5 rounded-lg border border-cyan/15 bg-azure/10 px-2.5 py-1.5 text-[0.68rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.assessments') }}">History</a>
+                        <a class="inline-flex items-center gap-1.5 rounded-lg border border-cyan/20 bg-azure/15 px-3 py-1.5 text-[0.68rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="#" id="scan-export" style="display: none;">
+                            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 14.5V16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Export PDF
+                        </a>
+                    </div>
                 </div>
             </section>
 
