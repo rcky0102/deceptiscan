@@ -12,7 +12,13 @@
 {% if registered %}
 <div class="mb-5 flex items-start gap-3 rounded-xl border border-low/30 bg-low/10 px-4 py-3.5" role="status">
     <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border border-low/35 bg-low/15 text-[0.6rem] text-[#9CF4D2]" aria-hidden="true">✓</span>
-    <p class="text-[0.82rem] leading-[1.55] text-[#B8F5DF]">Your demo account is ready. Sign in with <strong class="font-semibold text-white">1</strong> for Analyst or <strong class="font-semibold text-white">2</strong> for Admin.</p>
+    <p class="text-[0.82rem] leading-[1.55] text-[#B8F5DF]">
+        {% if confirmation_required %}
+        Account created. Check your inbox to confirm your email address, then sign in.
+        {% else %}
+        Your account is ready. Sign in with your email and password.
+        {% endif %}
+    </p>
 </div>
 {% endif %}
 
@@ -26,47 +32,16 @@
 </div>
 {% endif %}
 
-<div class="mb-6 flex items-start gap-3 rounded-xl border border-cyan/15 bg-azure/10 px-4 py-3.5">
-    <svg class="mt-0.5 h-5 w-5 shrink-0 text-cyan" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
-        <path d="M12 11v5M12 7.8v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    </svg>
-    <p class="text-[0.82rem] leading-[1.6] text-[#A9C7E6]">
-        <span class="font-semibold text-[#DFF6FF]">Demo access.</span>
-        Enter <code class="rounded-md border border-cyan/20 bg-ink/60 px-1.5 py-0.5 font-mono text-[0.78rem] text-cyan">1</code> for the <strong class="font-semibold text-[#DFF6FF]">Analyst</strong> dashboard or <code class="rounded-md border border-cyan/20 bg-ink/60 px-1.5 py-0.5 font-mono text-[0.78rem] text-cyan">2</code> for the <strong class="font-semibold text-[#DFF6FF]">Admin</strong> dashboard. No password required.
-    </p>
-</div>
-
 <form class="space-y-4.5" method="post" action="{{ url_for('auth.login') }}" novalidate>
     <div>
-        <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="email">Email</label>
-        <input
-            class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
-            id="email"
-            name="email"
-            type="text"
-            inputmode="email"
-            autocomplete="username"
-            placeholder="Enter 1 (Analyst) or 2 (Admin)"
-            value="{{ form.get('email', '') if form else '' }}"
-            required
-        >
+        <label class="field-label" for="email">Email</label>
+        <input class="field-input" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="{{ form.get('email', '') if form else '' }}" required>
     </div>
 
     <div>
-        <div class="mb-2 flex items-center justify-between">
-            <label class="block text-[0.78rem] font-medium text-[#B7CCE4]" for="login-password">Password</label>
-            <span class="text-[0.7rem] text-[#6F87A6]">Not checked in demo</span>
-        </div>
+        <label class="field-label" for="login-password">Password</label>
         <div class="relative">
-            <input
-                class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 pr-12 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
-                id="login-password"
-                name="password"
-                type="password"
-                autocomplete="current-password"
-                placeholder="Optional — not checked"
-            >
+            <input class="field-input pr-12" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Your password" required>
             <button class="absolute top-1/2 right-2.5 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6F87A6] transition-colors hover:bg-azure/10 hover:text-[#B9EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-toggle-password="login-password" aria-label="Show password" aria-pressed="false">
                 <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                     <path d="M3.5 12s3-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3 5.5-8.5 5.5S3.5 12 3.5 12Z" stroke="currentColor" stroke-width="1.6"/>
@@ -81,7 +56,7 @@
             <input class="h-4 w-4 rounded border-cyan/30 bg-[#061125] accent-cyan" id="remember" name="remember" type="checkbox">
             Remember this device
         </label>
-        <span class="text-[0.76rem] text-[#6F87A6]">Demo build</span>
+        <a class="text-[0.76rem] text-cyan transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('auth.register') }}">Need an account?</a>
     </div>
 
     <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.92rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">
@@ -98,6 +73,6 @@
 </p>
 
 <p class="mt-5 text-center text-[0.7rem] leading-[1.5] text-[#5F7897]">
-    By signing in you agree to the demo terms. No credentials are stored.
+    By signing in you agree to the terms of service.
 </p>
 {% endblock %}

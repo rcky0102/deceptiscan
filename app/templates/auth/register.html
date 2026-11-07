@@ -19,49 +19,97 @@
 </div>
 {% endif %}
 
-<form class="space-y-4.5" method="post" action="{{ url_for('auth.register') }}" novalidate>
-    <div>
-        <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="name">Full name</label>
-        <input
-            class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
-            id="name"
-            name="name"
-            type="text"
-            autocomplete="name"
-            placeholder="Alex Morgan"
-            value="{{ form.get('name', '') if form else '' }}"
-            required
-        >
+<form
+    class="space-y-4.5"
+    method="post"
+    action="{{ url_for('auth.register') }}"
+    novalidate
+    data-psgc-form
+    data-regions-url="{{ url_for('address.regions') }}"
+    data-provinces-url="{{ url_for('address.provinces') }}"
+    data-cities-url="{{ url_for('address.cities') }}"
+    data-barangays-url="{{ url_for('address.barangays') }}"
+>
+    <div class="grid gap-4.5 sm:grid-cols-2">
+        <div>
+            <label class="field-label" for="first-name">First name</label>
+            <input class="field-input" id="first-name" name="first_name" type="text" autocomplete="given-name" placeholder="Alex" value="{{ form.get('first_name', '') if form else '' }}" required>
+        </div>
+
+        <div>
+            <label class="field-label" for="last-name">Last name</label>
+            <input class="field-input" id="last-name" name="last_name" type="text" autocomplete="family-name" placeholder="Morgan" value="{{ form.get('last_name', '') if form else '' }}" required>
+        </div>
     </div>
 
     <div>
-        <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="register-email">Email</label>
-        <input
-            class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
-            id="register-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            placeholder="you@example.com"
-            value="{{ form.get('email', '') if form else '' }}"
-            required
-        >
+        <label class="field-label" for="middle-name">Middle name <span class="font-normal text-[#6F87A6]">(optional)</span></label>
+        <input class="field-input" id="middle-name" name="middle_name" type="text" autocomplete="additional-name" placeholder="Santos" value="{{ form.get('middle_name', '') if form else '' }}">
     </div>
+
+    <div>
+        <label class="field-label" for="register-email">Email</label>
+        <input class="field-input" id="register-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="{{ form.get('email', '') if form else '' }}" required>
+    </div>
+
+    <div>
+        <label class="field-label" for="contact">Contact number</label>
+        <input class="field-input" id="contact" name="contact" type="tel" autocomplete="tel" inputmode="tel" placeholder="0917 123 4567" value="{{ form.get('contact', '') if form else '' }}" required>
+    </div>
+
+    <fieldset class="rounded-2xl border border-cyan/10 bg-[#061125]/40 p-4">
+        <legend class="px-1.5 text-[0.7rem] font-semibold tracking-[0.12em] text-[#8FA9C6] uppercase">Address</legend>
+        <p class="mt-1 mb-4 text-[0.7rem] leading-[1.5] text-[#6F87A6]">Philippine Standard Geographic Code (PSGC)</p>
+
+        <div class="space-y-4.5">
+            <div>
+                <label class="field-label" for="region">Region</label>
+                <select class="field-select" id="region" name="region_code" data-psgc-region data-selected="{{ form.get('region_code', '') if form else '' }}" required>
+                    <option value="">Loading regions…</option>
+                </select>
+                <input type="hidden" id="region-name" name="region" value="{{ form.get('region', '') if form else '' }}">
+            </div>
+
+            <div class="grid gap-4.5 sm:grid-cols-2">
+                <div>
+                    <label class="field-label" for="province">Province</label>
+                    <select class="field-select" id="province" name="province_code" data-psgc-province data-selected="{{ form.get('province_code', '') if form else '' }}" required>
+                        <option value="">Select a region first</option>
+                    </select>
+                    <input type="hidden" id="province-name" name="province" value="{{ form.get('province', '') if form else '' }}">
+                </div>
+
+                <div>
+                    <label class="field-label" for="city">City / Municipality</label>
+                    <select class="field-select" id="city" name="city_code" data-psgc-city data-selected="{{ form.get('city_code', '') if form else '' }}" required>
+                        <option value="">Select a province first</option>
+                    </select>
+                    <input type="hidden" id="city-name" name="city" value="{{ form.get('city', '') if form else '' }}">
+                </div>
+            </div>
+
+            <div>
+                <label class="field-label" for="barangay">Barangay</label>
+                <select class="field-select" id="barangay" name="barangay_code" data-psgc-barangay data-selected="{{ form.get('barangay_code', '') if form else '' }}" required>
+                    <option value="">Select a city or municipality first</option>
+                </select>
+                <input type="hidden" id="barangay-name" name="barangay" value="{{ form.get('barangay', '') if form else '' }}">
+            </div>
+
+            <div>
+                <label class="field-label" for="street-address">Street address</label>
+                <input class="field-input" id="street-address" name="street_address" type="text" autocomplete="street-address" placeholder="House no., street, subdivision" value="{{ form.get('street_address', '') if form else '' }}" required>
+            </div>
+        </div>
+
+        <p class="mt-3 hidden text-[0.72rem] leading-[1.5] text-[#FFB3C2]" id="psgc-status" role="alert"></p>
+    </fieldset>
 
     <div class="grid gap-4.5 sm:grid-cols-2">
         <div>
-            <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="register-password">Password</label>
+            <label class="field-label" for="register-password">Password</label>
             <div class="relative">
-                <input
-                    class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 pr-11 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
-                    id="register-password"
-                    name="password"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="8+ characters"
-                    minlength="8"
-                    required
-                >
+                <input class="field-input pr-11" id="register-password" name="password" type="password" autocomplete="new-password" placeholder="8+ characters" minlength="8" required>
                 <button class="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6F87A6] transition-colors hover:bg-azure/10 hover:text-[#B9EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-toggle-password="register-password" aria-label="Show password" aria-pressed="false">
                     <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M3.5 12s3-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3 5.5-8.5 5.5S3.5 12 3.5 12Z" stroke="currentColor" stroke-width="1.6"/>
@@ -72,18 +120,9 @@
         </div>
 
         <div>
-            <label class="mb-2 block text-[0.78rem] font-medium text-[#B7CCE4]" for="confirm-password">Confirm</label>
+            <label class="field-label" for="confirm-password">Confirm</label>
             <div class="relative">
-                <input
-                    class="w-full rounded-xl border border-cyan/15 bg-[#061125]/70 px-4 py-3 pr-11 text-[0.92rem] text-[#EAF6FF] outline-none transition placeholder:text-[#6C84A3] focus:border-cyan/55 focus:ring-4 focus:ring-azure/15"
-                    id="confirm-password"
-                    name="confirm_password"
-                    type="password"
-                    autocomplete="new-password"
-                    placeholder="Repeat password"
-                    minlength="8"
-                    required
-                >
+                <input class="field-input pr-11" id="confirm-password" name="confirm_password" type="password" autocomplete="new-password" placeholder="Repeat password" minlength="8" required>
                 <button class="absolute top-1/2 right-2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6F87A6] transition-colors hover:bg-azure/10 hover:text-[#B9EEFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-toggle-password="confirm-password" aria-label="Show password" aria-pressed="false">
                     <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                         <path d="M3.5 12s3-5.5 8.5-5.5 8.5 5.5 8.5 5.5-3 5.5-8.5 5.5S3.5 12 3.5 12Z" stroke="currentColor" stroke-width="1.6"/>
@@ -94,11 +133,11 @@
         </div>
     </div>
 
-    <p class="text-[0.7rem] text-[#6F87A6]">Use at least 8 characters. This demo does not store credentials.</p>
+    <p class="text-[0.7rem] text-[#6F87A6]">Use at least 8 characters. New accounts are created with the Analyst role.</p>
 
     <label class="flex cursor-pointer items-start gap-2.5 text-[0.8rem] leading-[1.55] text-[#8FA9C6]" for="terms">
-        <input class="mt-0.5 h-4 w-4 shrink-0 rounded border-cyan/30 bg-[#061125] accent-cyan" id="terms" name="terms" type="checkbox">
-        <span>I agree to the demo terms and understand this is a static, non-persistent assessment workspace.</span>
+        <input class="mt-0.5 h-4 w-4 shrink-0 rounded border-cyan/30 bg-[#061125] accent-cyan" id="terms" name="terms" type="checkbox" {% if form and form.get('terms') %}checked{% endif %}>
+        <span>I agree to the terms of service and consent to DeceptiScan storing my profile information.</span>
     </label>
 
     <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.92rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">
@@ -113,8 +152,9 @@
     Already have an account?
     <a class="font-medium text-cyan transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('auth.login') }}">Sign in</a>
 </p>
+{% endblock %}
 
-<p class="mt-5 text-center text-[0.7rem] leading-[1.5] text-[#5F7897]">
-    Registration is part of the demo flow. Use <span class="font-mono text-cyan">1</span> for Analyst or <span class="font-mono text-cyan">2</span> for Admin on the login page.
-</p>
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/address.js') }}" defer></script>
 {% endblock %}
