@@ -14,8 +14,8 @@
 }
 
 @media (min-width: 64rem) {
-    /* Collapsed rail width. Driven by the class on <html> so it is applied
-       before first paint (see the inline script in layouts/dashboard.html). */
+    /* Collapsed rail width. Driven by the class on <html> so the saved state
+       can be applied before first paint (see layouts/dashboard.html). */
     html.sidebar-collapsed #sidebar {
         width: 80px;
     }
@@ -24,29 +24,15 @@
         padding-left: 80px;
     }
 
-    /* Header: centre the brand mark while the toggle becomes an edge handle. */
+    /* Header: hide the brand mark and centre the collapse toggle. */
     html.sidebar-collapsed #sidebar .sidebar-header {
         justify-content: center;
         padding-left: 0;
         padding-right: 0;
     }
 
-    #sidebar .sidebar-header {
-        position: relative;
-    }
-
-    #sidebar #sidebar-collapse {
-        position: absolute;
-        top: 50%;
-        right: 1.25rem;
-        transform: translateY(-50%);
-        transition: right 300ms ease, transform 300ms ease, color 150ms ease,
-            background-color 150ms ease, border-color 150ms ease;
-    }
-
-    html.sidebar-collapsed #sidebar #sidebar-collapse {
-        right: 0;
-        transform: translate(50%, -50%);
+    html.sidebar-collapsed #sidebar .sidebar-brand {
+        display: none;
     }
 
     html.sidebar-collapsed #sidebar #sidebar-collapse svg {

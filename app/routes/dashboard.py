@@ -14,6 +14,15 @@ def index():
     return redirect(url_for("dashboard.analyst"))
 
 
+@dashboard_bp.route("/scan")
+def scan():
+    user = session.get("user")
+    if not user:
+        return redirect(url_for("auth.login"))
+
+    return render_template("analyst/scan.html", user=user)
+
+
 @dashboard_bp.route("/analyst/dashboard")
 def analyst():
     user = session.get("user")

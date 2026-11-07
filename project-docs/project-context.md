@@ -1,0 +1,203 @@
+# DeceptiScan — Project Context
+
+## Overview
+
+DeceptiScan is a Flask web application that inspects domains and URLs for
+lookalike patterns, phishing cues, and structural red flags, then explains the
+risk in plain language. It ships a public marketing/landing page with a
+client-side heuristic preview, plus an authenticated workspace with role-based
+dashboards for analysts and administrators.
+
+The project is currently a mix of a functional authentication/profile backend
+and static/demo dashboard surfaces. The scan engine exposed on the landing page
+runs entirely in the browser; there is no server-side scan API yet.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | Python 3, Flask 3.1.3 |
+| Templates | Jinja2 3.1.6 |
+| Auth + data | Supabase 2.34.1 (`supabase-py`, `supabase_auth`) |
+| Config | `python-dotenv` |
+| Styling | Tailwind CSS 4.3.4 (`@tailwindcss/cli`) |
+| Frontend | Vanilla JavaScript in `app/static/js` |
+| Database | Supabase Postgres with RLS + triggers |
+
+Runtime Python dependencies are pinned in `requirements.txt`. Front-end build
+tooling lives in `package.json`.
+
+## Repository Layout
+
+```
+deceptiscan/
+├── app/
+│   ├── __init__.py            # create_app() factory + blueprint registration
+│   ├── config/supabase.py     # Supabase clients (public + service role)
+│   ├── models/profile.py      # Profile domain object + query helpers
+│   ├── routes/
+│   │   ├── main.py            # GET /
+│   │   ├── auth.py            # login, register, Google OAuth, logout
+│   │   ├── address.py         # PSGC JSON proxy endpoints
+│   │   ├── dashboard.py       # role-based dashboard routing
+│   │   └── profile.py         # signed-in user's profile CRUD page
+│   ├── services/
+│   │   ├── auth_service.py    # Supabase Auth orchestration
+│   │   ├── profile_service.py # validation + session user payload
+│   │   └── psgc.py            # cached Philippine address lookups
+│   ├── static/
+│   │   ├── css/{output.css, sidebar.css}
+│   │   ├── src/input.css      # Tailwind entry point
+│   │   ├── js/{home,auth,address,dashboard}.js
+│   │   └── images/logo.svg
+│   └── templates/
+│       ├── base.html          # public site shell
+│       ├── layouts/{auth,dashboard}.html
+│       ├── components/{navbar,footer,dashboard_topbar,sidebar}.html
+│       ├── pages/home.html
+│       ├── auth/{login,register,complete_profile,_google_button}.html
+│       ├── admin/dashboard.html
+│       ├── analyst/dashboard.html
+│       └── profile/edit.html
+├── supabase/
+│   ├── config.toml
+│   └── migrations/
+│       ├── 20261107070002_create_profiles.sql
+│       └── 20261107070003_create_profile_on_signup.sql
+├── project-docs/              # this documentation set
+├── app.py / run.py            # entry points
+├── config.py                  # Flask Config object
+├── requirements.txt
+├── package.json
+└── .env                       # local secrets (gitignored)
+```
+
+## Application Architecture
+
+- **Application factory** — `app/__init__.py:create_app()` builds the Flask app,
+  loads configuration, and registers five blueprints: `main`, `auth`,
+  `address`, `dashboard`, `profile`.
+- **Session model** — Authentication state is stored in Flask's signed cookie
+  session. `session["user"]` holds a serializable dict (`id`, `name`, `email`,
+  `initials`, `role`, `role_label`) built by
+  `app/services/profile_service.py:session_user()`. Supabase access/refresh
+  tokens are also stored in the session and restored per request by
+  `supabase_for_session()`.
+- **Supabase clients** — `app/config/supabase.py` exposes:
+  - `create_supabase_client()` for fresh per-request clients.
+  - `supabase` shared server-side client using `SUPABASE_SERVICE_KEY` when
+    present, otherwise the public key.
+- **Auth service** — `app/services/auth_service.py` handles email/password
+  sign-up and sign-in, Google OAuth (PKCE with a Flask-session-backed storage
+  adapter), profile auto-creation fallbacks, archived-account rejection, and
+  friendly error mapping.
+- **Profile model** — `app/models/profile.py` is a thin domain object around the
+  `public.profiles` table with validation, `create/get/list_all/update/save`,
+  hard-delete, and archive/restore helpers. Database RLS and triggers remain the
+  source of truth for authorization.
+- **PSGC service** — `app/services/psgc.py` proxies the public PSGC API
+  (`https://psgc.gitlab.io/api`) with an in-memory TTL cache for cascading
+  region → province → city → barangay selects.
+
+## Routes
+
+| Method | Path | Handler | Purpose |
+| --- | --- | --- | --- |
+| GET | `/` | `main.home` | Public landing page |
+| GET/POST | `/login` | `auth.login` | Email/password + Google sign-in |
+| GET/POST | `/register` | `auth.register` | Account registration |
+| GET | `/auth/google` | `auth.google_login` | Start Google OAuth |
+| GET | `/auth/callback` | `auth.oauth_callback` | OAuth code exchange |
+| GET/POST | `/register/complete` | `auth.complete_profile*` | Collect missing Google profile fields |
+| GET/POST | `/logout` | `auth.logout` | Clear session |
+| GET | `/address/regions` | `address.regions` | PSGC regions |
+| GET | `/address/provinces` | `address.provinces` | PSGC provinces/independent cities |
+| GET | `/address/cities` | `address.cities` | PSGC cities/municipalities |
+| GET | `/address/barangays` | `address.barangays` | PSGC barangays |
+| GET | `/dashboard` | `dashboard.index` | Redirect by role |
+| GET | `/analyst/dashboard` | `dashboard.analyst` | Analyst workspace (admins redirected) |
+| GET | `/admin/dashboard` | `dashboard.admin` | Admin console (analysts redirected) |
+| GET/POST | `/profile/` | `profile.edit` / `profile.save` | View/update own profile |
+
+## Data Model (`public.profiles`)
+
+One row per authenticated user, keyed to `auth.users.id`.
+
+Key columns: `id`, `role` (`analyst` | `admin`), `first_name`, `middle_name`,
+`last_name`, `contact`, `region`, `province`, `city`, `barangay`,
+`street_address`, `is_archived`, `created_at`.
+
+Security enforced in `20261107070002_create_profiles.sql`:
+
+- RLS: users read/insert/update only their own row; admins can manage all rows;
+  only admins can hard-delete.
+- `is_admin()` helper (`SECURITY DEFINER`) avoids recursive RLS lookups.
+- `enforce_profile_privileges()` trigger prevents non-admins from changing
+  `role` or `is_archived`, and blocks assigning non-analyst roles.
+- `handle_new_user()` trigger (`20261107070003_...`) auto-creates a profile from
+  sign-up metadata so accounts work even when email confirmation is enabled.
+
+## Authentication Flows
+
+1. **Email/password registration** — Form validates names, contact, complete
+   address, email, password (≥ 8 chars), and terms. `register_account()` calls
+   Supabase `sign_up` with profile fields as metadata; the signup trigger creates
+   the profile. If confirmation is disabled, the client's JWT creates/reads the
+   profile directly, with a service-role fallback.
+2. **Email/password login** — `authenticate_account()` signs in, loads the
+   profile, rejects archived accounts, and stores tokens + user payload.
+3. **Google OAuth** — PKCE flow starts via Supabase; the callback exchanges the
+   code. Existing users are signed in. New users without address/contact data
+   are routed to `/register/complete` to finish their profile. Pending OAuth
+   state is held in an in-process dict with a 15-minute TTL.
+4. **Logout** — Clears the Flask session.
+
+## Setup / Local Development
+
+1. Create and activate a virtual environment, then install requirements:
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. Install front-end tooling and build CSS:
+   ```powershell
+   npm install
+   npm run build:css      # or: npm run watch:css
+   ```
+3. Create `.env` with Supabase credentials:
+   ```
+   SUPABASE_URL=...
+   SUPABASE_KEY=...
+   SUPABASE_SERVICE_KEY=...   # optional but recommended for server-side fallbacks
+   SECRET_KEY=...
+   OAUTH_REDIRECT_URL=...     # optional; defaults to the local callback URL
+   ```
+4. Apply the Supabase migrations in `supabase/migrations`.
+5. Run the app:
+   ```powershell
+   python run.py    # http://127.0.0.1:5000
+   ```
+
+## Environment Variables
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `SUPABASE_URL` | Yes | Supabase project URL |
+| `SUPABASE_KEY` | Yes | Supabase anon/public key |
+| `SUPABASE_SERVICE_KEY` | No | Service-role key for trusted server-side writes |
+| `SECRET_KEY` | No (dev default) | Flask session signing |
+| `OAUTH_REDIRECT_URL` | No | Explicit Google OAuth redirect target |
+| `PSGC_API_BASE_URL` | No | Override PSGC API base |
+| `PSGC_CACHE_TTL` | No | PSGC cache TTL in seconds (default 86400) |
+| `PSGC_TIMEOUT` | No | PSGC request timeout (default 10s) |
+
+## Conventions
+
+- Keep database authorization in Supabase (RLS + triggers); Python validation is
+  only early feedback.
+- Templates are Jinja2 with Tailwind utility classes; shared UI lives in
+  `app/templates/components/`.
+- Dashboards share `layouts/dashboard.html` and the single global
+  `components/sidebar.html`, which adapts links to `user.role`.
+- JavaScript is plain ES5/ES2015 IIFE modules in `app/static/js`.

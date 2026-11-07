@@ -1,0 +1,210 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}New scan — DeceptiScan{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 pt-1" id="scan-overview">
+        <div>
+            <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">URL analysis</p>
+            <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">Run a new scan.</h1>
+            <p class="mt-2 max-w-[620px] text-[0.88rem] leading-[1.6] text-muted">Inspect a domain or URL for lookalike patterns, phishing cues, and structural red flags. Every signal is weighted and explained.</p>
+        </div>
+        <span class="inline-flex items-center gap-2 rounded-full border border-cyan/15 bg-azure/10 px-3.5 py-2 text-[0.72rem] text-[#8FA9C6]" id="today-date">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-low" aria-hidden="true"></span>
+            <span id="today-date-text">Today</span>
+        </span>
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div class="min-w-0 space-y-4">
+            <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5 sm:p-6" aria-labelledby="scan-form-title">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="scan-form-title">Target URL</h2>
+                        <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Paste a domain or full URL to analyze</p>
+                    </div>
+                    <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FE9FF] uppercase">Heuristic</span>
+                </div>
+
+                <form class="mt-5" id="scan-form" novalidate>
+                    <div class="scan-field flex flex-wrap items-center gap-2 rounded-2xl border border-cyan/20 bg-[#061125]/70 p-[7px] shadow-[0_20px_50px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md transition duration-300 focus-within:border-cyan/60 focus-within:ring-4 focus-within:ring-azure/20 sm:flex-nowrap">
+                        <span class="grid h-[42px] w-[42px] shrink-0 place-items-center text-[#5E93B4] max-[620px]:w-[34px]" aria-hidden="true">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                                <path d="M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" stroke="currentColor" stroke-width="1.7"/>
+                                <path d="m16.2 16.2 4.1 4.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                                <path d="M7.5 10.5h6M10.5 7.5v6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>
+                            </svg>
+                        </span>
+                        <label class="sr-only" for="scan-url">Enter a domain or URL</label>
+                        <input
+                            class="h-[46px] min-w-0 flex-1 bg-transparent px-1 text-base text-[#EAF6FF] outline-none placeholder:text-[#6C84A3] sm:text-[0.95rem]"
+                            id="scan-url"
+                            name="url"
+                            type="text"
+                            placeholder="Enter a domain or URL — e.g. example.com/login"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                            aria-describedby="scan-help"
+                        >
+                        <button class="inline-flex w-full shrink-0 items-center justify-center gap-2.5 rounded-[11px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.9rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0 disabled:cursor-wait sm:w-auto" id="scan-submit" type="submit">
+                            <span class="btn-label">Analyze URL</span>
+                            <svg class="btn-arrow h-[18px] w-[18px] transition-transform duration-200" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="hidden h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/35 border-t-white" data-spinner aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    <p class="mt-2.5 flex min-h-5 flex-wrap items-center gap-2.5 px-0.5 text-[0.72rem] text-[#748BA9] sm:text-[0.76rem]" id="scan-help">
+                        Instant heuristic preview — runs locally in your browser
+                        <span class="form-status font-medium text-cyan" id="scan-status" role="status" aria-live="polite"></span>
+                    </p>
+                </form>
+
+                <div class="mt-4 flex flex-wrap items-center gap-2" aria-label="Sample URLs">
+                    <span class="mr-0.5 text-[0.68rem] font-semibold tracking-[0.12em] text-[#647C9B] uppercase">Try a sample</span>
+                    <button class="rounded-lg border border-cyan/15 bg-[#0A1C37]/55 px-[11px] py-[7px] font-mono text-[0.72rem] text-[#A6C4E4] transition duration-200 hover:-translate-y-px hover:border-cyan/35 hover:bg-azure/15 hover:text-[#DFF6FF]" type="button" data-sample="paypa1-secure-login.com/verify/account">paypa1-secure-login.com</button>
+                    <button class="rounded-lg border border-cyan/15 bg-[#0A1C37]/55 px-[11px] py-[7px] font-mono text-[0.72rem] text-[#A6C4E4] transition duration-200 hover:-translate-y-px hover:border-cyan/35 hover:bg-azure/15 hover:text-[#DFF6FF]" type="button" data-sample="http://192.168.4.21/account/update">192.168.4.21/account</button>
+                    <button class="rounded-lg border border-cyan/15 bg-[#0A1C37]/55 px-[11px] py-[7px] font-mono text-[0.72rem] text-[#A6C4E4] transition duration-200 hover:-translate-y-px hover:border-cyan/35 hover:bg-azure/15 hover:text-[#DFF6FF]" type="button" data-sample="https://github.com/login">github.com/login</button>
+                </div>
+            </section>
+
+            <section class="relative overflow-hidden rounded-2xl border border-cyan/15 bg-[radial-gradient(600px_300px_at_90%_-10%,rgba(8,124,167,0.28),transparent_65%),linear-gradient(160deg,rgba(16,43,86,0.66),rgba(5,13,29,0.94))] p-5 shadow-card backdrop-blur-xl sm:p-6" id="scan-result" aria-label="Heuristic analysis result">
+                <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/80 to-transparent"></span>
+
+                <div class="mb-4.5 flex items-center justify-between gap-3">
+                    <span class="inline-flex items-center gap-2.5 text-[0.76rem] font-semibold tracking-[0.11em] text-[#A9C7E6] uppercase">
+                        <span class="h-[7px] w-[7px] animate-pulse rounded-full bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.9)]" aria-hidden="true"></span>
+                        Analysis result
+                    </span>
+                    <span class="analysis-tag rounded-full border border-cyan/20 bg-azure/15 px-[9px] py-1 font-mono text-[0.62rem] tracking-[0.08em] text-[#8FE9FF] uppercase whitespace-nowrap">Live preview</span>
+                </div>
+
+                <div class="flex items-center gap-2.5 rounded-xl border border-cyan/10 bg-[#030A18]/65 px-3.5 py-[13px] text-[#5A8FB0]">
+                    <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.4 6.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        <path d="M14 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.4-1.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                    <span class="url-text truncate font-mono text-[0.76rem] text-[#8FB6D4]" id="scan-result-url" title="paypa1-secure-login.com/verify/account">paypa1-secure-login.com/verify/account</span>
+                </div>
+
+                <div class="flex items-center gap-[22px] py-6 pb-5 max-[380px]:flex-col max-[380px]:items-start">
+                    <div class="grid h-32 w-32 shrink-0 place-items-center rounded-full bg-[conic-gradient(var(--ring-color)_calc(var(--score)*1%),rgba(127,227,255,0.09)_0)] shadow-[0_0_38px_-14px_var(--ring-color)] transition-shadow duration-300 max-[620px]:h-27 max-[620px]:w-27" id="score-ring" style="--score: 63; --ring-color: #FF5F7E;" role="img" aria-label="Risk score 63 out of 100">
+                        <div class="grid h-[calc(100%-14px)] w-[calc(100%-14px)] place-items-center rounded-full bg-[#081427] shadow-[inset_0_0_24px_rgba(0,0,0,0.55)]">
+                            <div class="flex items-baseline gap-px">
+                                <span class="font-display text-[2.3rem] leading-none font-bold tracking-[-0.04em] text-[#F2FAFF] max-[620px]:text-[1.95rem]" id="score-value">63</span>
+                                <span class="text-[0.72rem] text-[#7B93B2]">/100</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="inline-flex items-center rounded-full border border-high/35 bg-high/[0.13] px-2.5 py-[5px] text-[0.65rem] font-bold tracking-[0.12em] text-[#FFB3C2] uppercase" id="risk-pill" data-tone="high">High risk</span>
+                        <p class="mt-2.5 mb-2 text-[0.8rem] leading-[1.55] text-[#B7CCE4] sm:text-[0.85rem]" id="risk-summary">Strong impersonation or phishing indicators detected.</p>
+                        <span class="font-mono text-[0.68rem] tracking-[0.05em] text-[#6F88A8] uppercase" id="signal-count">3 signals detected</span>
+                    </div>
+                </div>
+
+                <ul class="grid gap-2 border-t border-cyan/[0.09] pt-4.5" id="signal-list" aria-live="polite">
+                    <li class="signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5" data-tone="high">
+                        <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-high shadow-[0_0_10px_rgba(255,95,126,0.8)]" aria-hidden="true"></span>
+                        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <strong class="truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal">Lookalike brand token</strong>
+                            <span class="truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal">&ldquo;paypa1&rdquo; resembles PayPal</span>
+                        </span>
+                        <em class="shrink-0 rounded-[5px] border border-high/25 bg-high/10 px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] text-[#FFB3C2] uppercase not-italic">High</em>
+                    </li>
+                    <li class="signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5" data-tone="medium">
+                        <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-medium shadow-[0_0_10px_rgba(255,194,75,0.7)]" aria-hidden="true"></span>
+                        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <strong class="truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal">Credential keyword cluster</strong>
+                            <span class="truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal">login, secure, verify, account</span>
+                        </span>
+                        <em class="shrink-0 rounded-[5px] border border-medium/25 bg-medium/10 px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] text-[#FFD79A] uppercase not-italic">Medium</em>
+                    </li>
+                    <li class="signal-item flex items-center gap-2.5 rounded-[11px] border border-cyan/10 bg-white/[0.024] px-3 py-2.5" data-tone="low">
+                        <span class="h-[7px] w-[7px] shrink-0 rounded-full bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.6)]" aria-hidden="true"></span>
+                        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <strong class="truncate text-[0.79rem] font-semibold text-[#E6F2FF] max-[620px]:whitespace-normal">Hyphenated host</strong>
+                            <span class="truncate text-[0.71rem] text-[#8199B8] max-[620px]:whitespace-normal">Compound hostnames are frequently used to imitate brands.</span>
+                        </span>
+                        <em class="shrink-0 rounded-[5px] border border-cyan/25 bg-cyan/10 px-[7px] py-[3px] font-mono text-[0.6rem] tracking-[0.08em] text-[#9DDEF6] uppercase not-italic">Low</em>
+                    </li>
+                </ul>
+
+                <div class="mt-4 flex items-center gap-2.5 border-t border-dashed border-cyan/10 pt-3.5 text-[0.69rem] leading-[1.45] text-[#7189A7]">
+                    <svg class="h-[18px] w-[18px] shrink-0 text-[#4F8FB5]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Preview only — connect the scan endpoint to persist real assessments.</span>
+                </div>
+            </section>
+        </div>
+
+        <div class="min-w-0 space-y-4">
+            <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="tiers-title">
+                <div class="flex items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="tiers-title">Risk tiers</h2>
+                        <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">How the score is classified</p>
+                    </div>
+                    <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FE9FF] uppercase">0–100</span>
+                </div>
+                <ul class="mt-5 space-y-4">
+                    <li>
+                        <div class="mb-1.5 flex items-center justify-between text-[0.75rem]"><span class="inline-flex items-center gap-2 text-[#A9BED9]"><span class="h-2 w-2 rounded-full bg-high"></span>High risk</span><span class="font-mono text-[0.68rem] text-[#FFB3C2]">55–100</span></div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full w-full rounded-full bg-gradient-to-r from-high to-high/30"></div></div>
+                    </li>
+                    <li>
+                        <div class="mb-1.5 flex items-center justify-between text-[0.75rem]"><span class="inline-flex items-center gap-2 text-[#A9BED9]"><span class="h-2 w-2 rounded-full bg-medium"></span>Medium risk</span><span class="font-mono text-[0.68rem] text-[#FFD79A]">25–54</span></div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full w-[54%] rounded-full bg-gradient-to-r from-medium to-medium/30"></div></div>
+                    </li>
+                    <li>
+                        <div class="mb-1.5 flex items-center justify-between text-[0.75rem]"><span class="inline-flex items-center gap-2 text-[#A9BED9]"><span class="h-2 w-2 rounded-full bg-low"></span>Low risk</span><span class="font-mono text-[0.68rem] text-[#9CF4D2]">0–24</span></div>
+                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full w-[24%] rounded-full bg-gradient-to-r from-low to-low/30"></div></div>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="checks-title">
+                <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="checks-title">What we look for</h2>
+                <ul class="mt-4 space-y-2.5 text-[0.78rem] text-[#A9BED9]">
+                    <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>Lookalike and leetspeak brand tokens</li>
+                    <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>Punycode / IDN and Unicode spoofing</li>
+                    <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>Raw IP hosts and non-standard ports</li>
+                    <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>Credential keywords and open-redirect params</li>
+                    <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>Risk-prone TLDs and URL shorteners</li>
+                    <li class="flex items-start gap-2.5"><span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>Deep subdomains and obfuscated paths</li>
+                </ul>
+            </section>
+
+            <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="recent-scans-title">
+                <div class="flex items-center justify-between gap-3">
+                    <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="recent-scans-title">Recent scans</h2>
+                    <a class="text-[0.72rem] font-medium text-[#8FE9FF] transition-colors hover:text-cyan-soft" href="{{ url_for('dashboard.analyst') }}#recent">View all</a>
+                </div>
+                <ul class="mt-4 divide-y divide-cyan/[0.06]">
+                    <li class="flex items-center gap-3 py-2.5">
+                        <span class="truncate font-mono text-[0.72rem] text-[#C4DCF2]">microsoft-support-account.xyz</span>
+                        <span class="ml-auto shrink-0 rounded-full border border-high/35 bg-high/[0.13] px-2 py-0.5 text-[0.56rem] font-bold tracking-[0.08em] text-[#FFB3C2] uppercase">High</span>
+                    </li>
+                    <li class="flex items-center gap-3 py-2.5">
+                        <span class="truncate font-mono text-[0.72rem] text-[#C4DCF2]">portal-verify.example.com</span>
+                        <span class="ml-auto shrink-0 rounded-full border border-medium/30 bg-medium/10 px-2 py-0.5 text-[0.56rem] font-bold tracking-[0.08em] text-[#FFD79A] uppercase">Medium</span>
+                    </li>
+                    <li class="flex items-center gap-3 py-2.5">
+                        <span class="truncate font-mono text-[0.72rem] text-[#C4DCF2]">github.com/login</span>
+                        <span class="ml-auto shrink-0 rounded-full border border-low/30 bg-low/10 px-2 py-0.5 text-[0.56rem] font-bold tracking-[0.08em] text-[#9CF4D2] uppercase">Low</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/scan.js') }}" defer></script>
+{% endblock %}

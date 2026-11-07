@@ -30,11 +30,7 @@
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(127,227,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(127,227,255,0.035)_1px,transparent_1px)] [background-size:68px_68px] [mask-image:radial-gradient(ellipse_90%_60%_at_50%_0%,#000_10%,transparent_78%)]"></div>
 
     <div class="relative z-10 min-h-screen">
-        {% if user.role == 'admin' %}
-        {% include 'admin/sidebar.html' %}
-        {% else %}
-        {% include 'analyst/sidebar.html' %}
-        {% endif %}
+        {% include 'components/sidebar.html' %}
 
         <div class="flex min-h-screen flex-col lg:pl-[280px]" id="dashboard-content">
             {% include 'components/dashboard_topbar.html' %}
