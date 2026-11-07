@@ -19,6 +19,14 @@
 </div>
 {% endif %}
 
+{% include 'auth/_google_button.html' %}
+
+<div class="my-5 flex items-center gap-3" aria-hidden="true">
+    <span class="h-px flex-1 bg-cyan/10"></span>
+    <span class="text-[0.68rem] font-medium tracking-[0.12em] text-[#5F7897] uppercase">or register with email</span>
+    <span class="h-px flex-1 bg-cyan/10"></span>
+</div>
+
 <form
     class="space-y-4.5"
     method="post"

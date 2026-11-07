@@ -16,6 +16,7 @@ def create_app(config_object=None):
         SECRET_KEY=os.getenv(
             "SECRET_KEY", "dev-secret-key-change-in-production"
         ),
+        OAUTH_REDIRECT_URL=os.getenv("OAUTH_REDIRECT_URL"),
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",

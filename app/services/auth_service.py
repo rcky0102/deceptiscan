@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+import secrets
+import threading
+import time
+from dataclasses import dataclass, field
+
+from supabase import ClientOptions, create_client
+from supabase_auth import SyncSupportedStorage
 
 from app.config.supabase import (
+    SUPABASE_KEY,
     SUPABASE_SERVICE_KEY,
+    SUPABASE_URL,
     create_supabase_client,
     supabase,
 )
@@ -15,9 +23,15 @@ from app.models import Profile
 __all__ = [
     "AccountError",
     "AuthResult",
+    "OAuthSignInResult",
+    "PendingOAuth",
     "RegistrationResult",
     "authenticate_account",
+    "complete_google_oauth",
+    "complete_profile_setup",
+    "get_pending_oauth",
     "register_account",
+    "start_google_oauth",
 ]
 
 logger = logging.getLogger(__name__)
@@ -37,6 +51,75 @@ class AuthResult:
 class RegistrationResult:
     profile: Profile | None
     confirmation_required: bool = False
+
+
+@dataclass(frozen=True)
+class OAuthSignInResult:
+    profile: Profile | None
+    email: str
+    setup_token: str | None = None
+    first_name: str = ""
+    last_name: str = ""
+
+
+@dataclass(frozen=True)
+class PendingOAuth:
+    user_id: str
+    email: str
+    first_name: str
+    last_name: str
+    access_token: str = field(repr=False)
+    refresh_token: str = field(repr=False)
+    expires_at: float
+
+
+class FlaskSessionStorage(SyncSupportedStorage):
+    """Store Supabase PKCE values in the signed Flask session."""
+
+    _PREFIX = "sb_oauth_"
+
+    def __init__(self, flask_session) -> None:
+        self._session = flask_session
+
+    def get_item(self, key: str) -> str | None:
+        return self._session.get(f"{self._PREFIX}{key}")
+
+    def set_item(self, key: str, value: str) -> None:
+        self._session[f"{self._PREFIX}{key}"] = value
+
+    def remove_item(self, key: str) -> None:
+        self._session.pop(f"{self._PREFIX}{key}", None)
+
+
+_PENDING_TTL = 15 * 60
+_pending_oauth: dict[str, PendingOAuth] = {}
+_pending_lock = threading.Lock()
+
+
+def _prune_pending_locked() -> None:
+    now = time.time()
+    for token, pending in list(_pending_oauth.items()):
+        if pending.expires_at <= now:
+            _pending_oauth.pop(token, None)
+
+
+def _oauth_client(flask_session):
+    options = ClientOptions(
+        storage=FlaskSessionStorage(flask_session),
+        persist_session=False,
+        auto_refresh_token=False,
+        flow_type="pkce",
+    )
+    return create_client(SUPABASE_URL, SUPABASE_KEY, options=options)
+
+
+def _session_client():
+    options = ClientOptions(
+        persist_session=False,
+        auto_refresh_token=False,
+        flow_type="pkce",
+    )
+    return create_client(SUPABASE_URL, SUPABASE_KEY, options=options)
 
 
 def _friendly_auth_error(exc: Exception) -> str:
@@ -93,6 +176,219 @@ def _profile_for(user_id, client) -> Profile | None:
         return Profile.get(user_id, client=client)
     except Exception:
         return None
+
+
+def _google_names(metadata: dict) -> tuple[str, str]:
+    first_name = (
+        metadata.get("given_name") or metadata.get("first_name") or ""
+    ).strip()
+    last_name = (
+        metadata.get("family_name") or metadata.get("last_name") or ""
+    ).strip()
+
+    full_name = (
+        metadata.get("full_name") or metadata.get("name") or ""
+    ).strip()
+    parts = full_name.split()
+
+    if not first_name and parts:
+        first_name = parts[0]
+    if not last_name and len(parts) > 1:
+        last_name = parts[-1]
+
+    return first_name, last_name
+
+
+def start_google_oauth(flask_session, *, redirect_to: str) -> str:
+    """Build the Supabase Google authorization URL.
+
+    The PKCE code verifier is written into the Flask session by the custom
+    storage so the callback can complete the exchange.
+    """
+    client = _oauth_client(flask_session)
+
+    try:
+        response = client.auth.sign_in_with_oauth(
+            {
+                "provider": "google",
+                "options": {
+                    "redirect_to": redirect_to,
+                    "query_params": {"prompt": "select_account"},
+                },
+            }
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_auth_error(exc)) from exc
+
+    url = getattr(response, "url", None)
+    if not url:
+        raise AccountError("Google sign-in is not available right now.")
+
+    return url
+
+
+def complete_google_oauth(flask_session, *, auth_code: str) -> OAuthSignInResult:
+    """Exchange the Google callback code and find or prepare the profile."""
+    client = _oauth_client(flask_session)
+
+    try:
+        response = client.auth.exchange_code_for_session(
+            {"auth_code": auth_code}
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_auth_error(exc)) from exc
+
+    auth_user = getattr(response, "user", None)
+    auth_session = getattr(response, "session", None)
+
+    if (
+        auth_user is None
+        or not getattr(auth_user, "id", None)
+        or auth_session is None
+    ):
+        raise AccountError(
+            "Google sign-in could not be completed. Please try again."
+        )
+
+    email = getattr(auth_user, "email", None) or ""
+
+    try:
+        client.postgrest.auth(auth_session.access_token)
+    except Exception:
+        pass
+
+    profile = _profile_for(auth_user.id, client)
+    if profile is None:
+        profile = _profile_for(auth_user.id, supabase)
+
+    if profile is not None:
+        if profile.is_archived:
+            raise AccountError(
+                "This account has been archived. Contact an administrator."
+            )
+        return OAuthSignInResult(profile=profile, email=email)
+
+    # Google sign-up does not supply the address/contact fields required by
+    # the profiles table, so collect them before creating the profile.
+    metadata = getattr(auth_user, "user_metadata", None) or {}
+    first_name, last_name = _google_names(metadata)
+
+    setup_token = secrets.token_urlsafe(32)
+    pending = PendingOAuth(
+        user_id=str(auth_user.id),
+        email=email,
+        first_name=first_name,
+        last_name=last_name,
+        access_token=auth_session.access_token,
+        refresh_token=auth_session.refresh_token,
+        expires_at=time.time() + _PENDING_TTL,
+    )
+
+    with _pending_lock:
+        _prune_pending_locked()
+        _pending_oauth[setup_token] = pending
+
+    return OAuthSignInResult(
+        profile=None,
+        email=email,
+        setup_token=setup_token,
+        first_name=first_name,
+        last_name=last_name,
+    )
+
+
+def get_pending_oauth(token: str | None) -> PendingOAuth | None:
+    """Return an unexpired pending Google sign-up, if it exists."""
+    if not token:
+        return None
+
+    with _pending_lock:
+        _prune_pending_locked()
+        return _pending_oauth.get(token)
+
+
+def complete_profile_setup(
+    *,
+    token: str | None,
+    first_name: str,
+    middle_name: str | None,
+    last_name: str,
+    contact: str,
+    region: str,
+    province: str,
+    city: str,
+    barangay: str,
+    street_address: str,
+) -> AuthResult:
+    """Create the profile for a Google user who just completed the form."""
+    pending = get_pending_oauth(token)
+    if pending is None:
+        raise AccountError(
+            "Your Google sign-in expired. Please sign in with Google again."
+        )
+
+    client = _session_client()
+    try:
+        auth_response = client.auth.set_session(
+            pending.access_token, pending.refresh_token
+        )
+    except Exception as exc:
+        raise AccountError(
+            "Your Google sign-in expired. Please sign in with Google again."
+        ) from exc
+
+    refreshed = getattr(auth_response, "session", None)
+    if refreshed is not None:
+        try:
+            client.postgrest.auth(refreshed.access_token)
+        except Exception:
+            pass
+
+    payload = _profile_payload(
+        first_name=first_name,
+        middle_name=middle_name,
+        last_name=last_name,
+        contact=contact,
+        region=region,
+        province=province,
+        city=city,
+        barangay=barangay,
+        street_address=street_address,
+    )
+
+    try:
+        profile = Profile.create(
+            id=pending.user_id, client=client, **payload
+        )
+    except Exception:
+        # A retry may race with a previous successful write.
+        profile = _profile_for(pending.user_id, client)
+
+        if profile is None:
+            try:
+                profile = Profile.create(
+                    id=pending.user_id, client=supabase, **payload
+                )
+            except Exception as exc:
+                profile = _profile_for(pending.user_id, supabase)
+                if profile is None:
+                    logger.exception(
+                        "Could not create Google profile for auth user %s",
+                        pending.user_id,
+                    )
+                    raise AccountError(
+                        "Your profile could not be saved. Please try again."
+                    ) from exc
+
+    if profile.is_archived:
+        raise AccountError(
+            "This account has been archived. Contact an administrator."
+        )
+
+    with _pending_lock:
+        _pending_oauth.pop(token, None)
+
+    return AuthResult(profile=profile, email=pending.email)
 
 
 def register_account(
