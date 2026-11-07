@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeceptiScan — Domain &amp; URL Risk Detection Map</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root { color-scheme: dark; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: #0b0f17;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: #0b0f17; }
+  ::-webkit-scrollbar-thumb { background: #22304a; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2f476b; }
+
+  /* ---------- Map ---------- */
+  .map-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .map-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 6px; }
+  .map-canvas { position: relative; min-width: 900px; }
+  .map-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(170px, 1fr));
+    gap: 30px 56px;
+    align-items: start;
+    padding: 10px;
+  }
+  .connectors {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .map-node {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid #22304a;
+    background: #0f1726;
+    cursor: pointer;
+    transition: border-color .18s, box-shadow .18s, transform .18s, background .18s;
+  }
+  .map-node:hover { transform: translateY(-2px); border-color: #33507a; background: #111c2e; }
+  .map-node:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+  .map-node.selected {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 1px #38bdf8, 0 16px 34px -20px #38bdf8;
+    background: #0e2233;
+  }
+  .n-title { font-size: .86rem; font-weight: 600; color: #e6f2ff; }
+  .n-path {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .65rem; color: #6f87a6;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .n-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .63rem; color: #7c8ba1; margin-top: 2px;
+  }
+  .kind-dot { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+
+  /* ---------- Edges ---------- */
+  .edge {
+    fill: none;
+    stroke: #2b3b52;
+    stroke-width: 1.6;
+    transition: stroke .2s, opacity .2s, stroke-width .2s;
+  }
+  .edge.dashed { stroke-dasharray: 6 6; }
+  .edge.active { stroke: #38bdf8; stroke-width: 2.3; }
+  .edge.dim { opacity: .2; }
+  .edge-label {
+    fill: #7c8ba1;
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: 10.5px;
+    paint-order: stroke;
+    stroke: #0b0f17;
+    stroke-width: 4px;
+    stroke-linejoin: round;
+    transition: fill .2s, opacity .2s;
+  }
+  .edge-label.active { fill: #7dd3fc; }
+  .edge-label.dim { opacity: .2; }
+
+  /* ---------- Resizable split ---------- */
+  .split { display: flex; flex: 1 1 auto; min-height: 0; }
+  .split-main { flex: 1 1 0; min-width: 0; }
+  .split-side {
+    flex: 0 0 var(--side-w, 430px);
+    width: var(--side-w, 430px);
+    min-width: 300px;
+    max-width: 70%;
+  }
+  .detail-panel {
+    border: 1px solid #1c2940;
+    border-radius: 16px;
+    background: #0d1522;
+    overflow-y: auto;
+  }
+  .resizer {
+    position: relative;
+    flex: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .resizer::before {
+    content: "";
+    width: 3px;
+    height: 52px;
+    border-radius: 999px;
+    background: #22304a;
+    transition: background .15s, height .15s, box-shadow .15s;
+  }
+  .resizer:hover::before,
+  .resizer.dragging::before {
+    background: #38bdf8;
+    height: 74px;
+    box-shadow: 0 0 12px rgba(56,189,248,.55);
+  }
+  .resizer:focus-visible { outline: none; }
+  .resizer:focus-visible::before {
+    background: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56,189,248,.28);
+  }
+
+  @media (max-width: 1023px) {
+    #app-main { height: auto; overflow: visible; }
+    .split { flex-direction: column; }
+    .resizer { display: none; }
+    .split-side {
+      flex: 0 0 auto;
+      width: auto;
+      max-width: none;
+    }
+    .detail-panel { overflow-y: visible; }
+    .map-scroll { max-height: 68vh; }
+  }
+
+  .fn {
+    border: 1px solid #1c2940;
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #0b1220;
+  }
+  .fn-name {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .78rem; color: #7dd3fc; word-break: break-word;
+  }
+  .fn-lines {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .62rem; color: #64748b; white-space: nowrap;
+  }
+  .fn-explain { font-size: .78rem; line-height: 1.55; color: #b8c7da; margin-top: 6px; }
+  .fn-explain code {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .72rem; color: #7dd3fc;
+    background: rgba(56,189,248,.08);
+    padding: 1px 4px; border-radius: 4px;
+  }
+  .fn details { margin-top: 8px; }
+  .fn summary {
+    cursor: pointer; font-size: .68rem; color: #7c8ba1;
+    list-style: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .fn summary::-webkit-details-marker { display: none; }
+  .fn summary:hover { color: #7dd3fc; }
+  .fn summary::before { content: "▸"; font-size: .6rem; }
+  .fn details[open] summary::before { content: "▾"; }
+  .fn pre {
+    margin-top: 8px; padding: 10px 12px;
+    background: #060b14; border: 1px solid #162033;
+    border-radius: 8px; overflow-x: auto;
+  }
+  .fn code {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: .69rem; line-height: 1.55; color: #c4dcf2;
+    white-space: pre;
+  }
+
+  /* Annotated, code-by-code steps */
+  .steps { margin-top: 9px; display: flex; flex-direction: column; gap: 9px; }
+  .step {
+    border-left: 2px solid #1f2f49;
+    padding-left: 10px;
+  }
+  .step:hover { border-left-color: #2f476b; }
+  .step pre {
+    margin: 0; padding: 8px 10px;
+    background: #060b14; border: 1px solid #162033;
+    border-radius: 8px; overflow-x: auto;
+  }
+  .step code {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: .68rem; line-height: 1.5; color: #c4dcf2;
+    white-space: pre;
+  }
+  .step-note {
+    display: flex; gap: 7px; margin-top: 5px;
+    font-size: .73rem; line-height: 1.5; color: #93a4ba;
+  }
+  .step-num {
+    flex: none; display: inline-grid; place-items: center;
+    width: 16px; height: 16px; margin-top: 1px;
+    border-radius: 4px; border: 1px solid #1f2f49;
+    background: #132033;
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .56rem; color: #7dd3fc;
+  }
+  .step-note code {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .69rem; color: #7dd3fc;
+    background: rgba(56,189,248,.08);
+    padding: 1px 4px; border-radius: 4px;
+  }
+  .steps-head {
+    margin-top: 10px; margin-bottom: 2px;
+    font-size: .6rem; font-weight: 700; letter-spacing: .13em;
+    text-transform: uppercase; color: #5f7897;
+  }
+
+  /* Collapsible walkthrough */
+  .walk { margin-top: 8px; }
+  .walk > summary {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid #1f2f49; border-radius: 8px;
+    background: #0b1220;
+    font-size: .68rem; color: #9db2ca;
+    cursor: pointer; list-style: none;
+  }
+  .walk > summary::-webkit-details-marker { display: none; }
+  .walk > summary:hover { border-color: #33507a; color: #7dd3fc; }
+  .walk > summary::before { content: "▸"; font-size: .6rem; }
+  .walk[open] > summary::before { content: "▾"; }
+  .walk-count {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .6rem; color: #64748b;
+    padding: 1px 5px; border-radius: 4px;
+    border: 1px solid #1f2f49; background: #0f1726;
+  }
+
+  .conn {
+    display: flex; align-items: center; gap: 8px;
+    width: 100%; text-align: left;
+    padding: 7px 9px;
+    border: 1px solid #1c2940; border-radius: 8px;
+    background: #0b1220; font-size: .72rem; color: #b8c7da;
+    cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .conn:hover { border-color: #33507a; background: #101a2b; }
+  .conn .arrow { color: #38bdf8; font-family: monospace; }
+  .conn .label {
+    margin-left: auto;
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .61rem; color: #64748b;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%;
+  }
+
+  .section-label {
+    font-size: .62rem; font-weight: 700; letter-spacing: .14em;
+    text-transform: uppercase; color: #5f7897;
+  }
+</style>
+</head>
+<body class="text-slate-200 antialiased">
+
+<!-- ================= HEADER ================= -->
+<header class="sticky top-0 z-40 border-b border-[#162033] bg-[#0b0f17]/90 backdrop-blur">
+  <div class="flex h-16 w-full items-center gap-3 px-3 sm:px-4">
+    <span class="grid h-9 w-9 place-items-center rounded-lg border border-[#22304a] bg-[#0f1726]">
+      <svg class="h-5 w-5 text-sky-400" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <div class="leading-tight">
+      <p class="text-sm font-bold text-slate-100">DeceptiScan — Risk Detection Map</p>
+      <p class="text-[0.65rem] text-slate-500">Frontend → backend → external services → response</p>
+    </div>
+    <a href="#detail" class="ml-auto rounded-lg border border-[#22304a] bg-[#0f1726] px-3 py-1.5 text-[0.72rem] font-semibold text-slate-300 transition hover:border-sky-500/50 hover:text-sky-300 lg:hidden">Details</a>
+  </div>
+</header>
+
+<main id="app-main" class="flex h-[calc(100vh-64px)] w-full flex-col gap-3 overflow-hidden px-3 py-3 sm:px-4">
+
+  <!-- Intro + legend -->
+  <div class="flex shrink-0 flex-wrap items-center justify-between gap-2">
+    <div class="min-w-0">
+      <h1 class="text-lg font-bold tracking-tight text-slate-100 sm:text-xl">Domain &amp; URL risk detection</h1>
+      <p class="mt-0.5 max-w-3xl text-[0.76rem] leading-relaxed text-slate-400">
+        Click any node to inspect the functions that connect it to the rest of the flow. Dashed edges are the response path back to the browser.
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 text-[0.68rem] text-slate-400">
+      <span class="flex items-center gap-1.5"><span class="kind-dot" style="background:#38bdf8"></span>Frontend</span>
+      <span class="flex items-center gap-1.5"><span class="kind-dot" style="background:#a78bfa"></span>Route</span>
+      <span class="flex items-center gap-1.5"><span class="kind-dot" style="background:#34d399"></span>Service</span>
+      <span class="flex items-center gap-1.5"><span class="kind-dot" style="background:#fbbf24"></span>External</span>
+    </div>
+  </div>
+
+  <div class="split" id="split">
+
+    <!-- ================= MAP ================= -->
+    <section class="map-panel split-main rounded-2xl border border-[#162033] bg-[#0d1522] p-4 sm:p-5">
+      <div class="mb-3 flex shrink-0 items-center justify-between gap-3">
+        <span class="section-label">Flow map</span>
+        <span class="rounded-md border border-[#22304a] bg-[#0f1726] px-2 py-1 font-mono text-[0.6rem] text-slate-500">
+          click a node
+        </span>
+      </div>
+
+      <div class="map-scroll">
+        <div class="map-canvas" id="map-canvas">
+          <svg class="connectors" id="connectors" aria-hidden="true" preserveAspectRatio="none">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#2b3b52"></path>
+              </marker>
+              <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"></path>
+              </marker>
+            </defs>
+            <g id="edge-layer"></g>
+          </svg>
+          <div class="map-grid" id="map-grid"></div>
+        </div>
+      </div>
+
+      <p class="mt-3 shrink-0 text-[0.66rem] text-slate-500 lg:hidden">Scroll the map horizontally to see every node.</p>
+    </section>
+
+    <!-- ================= RESIZER ================= -->
+    <div id="resizer" class="resizer" role="separator" aria-orientation="vertical"
+         aria-label="Resize map and details panel" aria-valuemin="300" aria-valuemax="1000"
+         tabindex="0" title="Drag to resize · double-click to reset"></div>
+
+    <!-- ================= DETAIL ================= -->
+    <aside class="detail-panel split-side" id="detail">
+      <div id="detail-body" class="p-5"></div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     NODE DATA
+     ============================================================ */
+  const KIND = {
+    frontend: { color: "#38bdf8", label: "Frontend" },
+    route:    { color: "#a78bfa", label: "Route" },
+    service:  { color: "#34d399", label: "Service" },
+    external: { color: "#fbbf24", label: "External" }
+  };
+
+  const POS = {
+    scan_html:        { col: 1, row: 1 },
+    scan_js:          { col: 1, row: 3 },
+    dashboard:        { col: 2, row: 2 },
+    scan_service:     { col: 3, row: 1 },
+    assessment_store: { col: 3, row: 3 },
+    dns:              { col: 4, row: 1 },
+    http:             { col: 4, row: 2 },
+    vt:               { col: 4, row: 3 },
+    supabase:         { col: 4, row: 4 }
+  };
+
+  const NODES = {
+    scan_html: {
+      title: "scan.html",
+      path: "app/templates/analyst/scan.html",
+      kind: "frontend",
+      summary: "Jinja2 template that renders the scan form, the result shell, and the endpoint URLs. It defines the DOM contract that scan.js reads and writes.",
+      functions: [
+        {
+          name: "Form endpoint wiring",
+          lines: "scan.html:30",
+          explain: "Flask's <code>url_for()</code> resolves blueprint routes at render time, so the browser never hardcodes <code>/scan/analyze</code>. scan.js reads <code>data-analyze-url</code> for the POST target and <code>data-export-url</code> (with an <code>__ID__</code> placeholder) for the PDF link.",
+          code: String.raw`<form id="scan-form"
+      data-analyze-url="{{ url_for('dashboard.analyze_scan') }}"
+      data-export-url="{{ url_for('dashboard.assessment_export', assessment_id='__ID__') }}"
+      novalidate>`
+        },
+        {
+          name: "Input + result shell",
+          lines: "scan.html:40-133",
+          explain: "<code>#scan-url</code> holds the analyst input and <code>#scan-submit</code> is the button. The result shell (<code>#scan-result</code>, <code>#score-ring</code>, <code>#score-value</code>, <code>#risk-pill</code>, <code>#signal-list</code>, <code>#dns-*</code>, <code>#http-*</code>, <code>#vt-*</code>) is pre-built, so scan.js fills existing nodes instead of rebuilding the layout.",
+          code: String.raw`<input id="scan-url" name="url" type="text" ...>
+<button id="scan-submit" type="submit">Analyze URL</button>
+
+<!-- result shell filled by scan.js -->
+<div id="scan-result">
+  <div id="score-ring" style="--score: 0">
+    <span id="score-value">0</span>
+  </div>
+  <span id="risk-pill">Low risk</span>
+  <ul id="signal-list"></ul>
+  <!-- #dns-*, #http-*, #vt-* panels -->
+</div>`
+        }
+      ]
+    },
+
+    scan_js: {
+      title: "scan.js",
+      path: "app/static/js/scan.js",
+      kind: "frontend",
+      summary: "Browser controller. Binds submit, POSTs JSON to Flask, guards against stale responses with an AbortController + token, then paints the JSON result into the template.",
+      functions: [
+        {
+          name: "runScan(raw)",
+          lines: "scan.js:341-396",
+          explain: "Trims the input, rejects empty values, cancels any in-flight request, then fetches the endpoint with JSON. On success it verifies the token and calls <code>render()</code>. <code>AbortError</code> and stale tokens are ignored so only the latest scan wins.",
+          code: String.raw`async function runScan(raw) {
+    const value = String(raw || "").trim();
+    if (!value) { showError("Enter a valid domain or URL"); return; }
+
+    clearStatus();
+    const token = ++scanToken;
+    if (activeController) activeController.abort();
+    activeController = new AbortController();
+
+    setScanLoading(true);
+    setCardScanning(true);
+
+    try {
+        const response = await fetch(analyzeUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: value }),
+            signal: activeController.signal
+        });
+        const data = await response.json().catch(() => null);
+        if (token !== scanToken) return;
+        if (!response.ok || !data || data.ok === false) {
+            showError((data && data.error) || "The scan failed.");
+            return;
+        }
+        render(data);
+        setCardScanning(false);
+    } catch (error) {
+        if (error.name === "AbortError") return;
+        if (token !== scanToken) return;
+        showError("Could not reach the scan service.");
+    } finally {
+        if (token === scanToken) setScanLoading(false);
+    }
+}`
+        },
+        {
+          name: "render(result)",
+          lines: "scan.js:249-303",
+          explain: "Reads <code>level</code>, <code>signals</code> and <code>checks</code>. Signals are sorted by severity and capped at four, backfilled with positive checks. Updates the score ring, risk pill and summary, then renders DNS, HTTP and VirusTotal panels. Enables the PDF link when <code>assessment_id</code> exists.",
+          code: String.raw`function render(result) {
+    const meta = LEVELS[result.level] || LEVELS.low;
+    const signals = result.signals || [];
+    const checks = result.checks || [];
+
+    const shown = signals.slice()
+        .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
+        .slice(0, 4);
+    if (shown.length < 3) {
+        checks.slice(0, 3 - shown.length).forEach((c) =>
+            shown.push({ severity: "safe", title: c.title, detail: c.detail }));
+    }
+
+    resultUrl.textContent = displayUrl(result.url);
+    scoreValue.textContent = String(result.score);
+    scoreRing.style.setProperty("--score", result.score);
+    scoreRing.style.setProperty("--ring-color", meta.color);
+    riskPill.textContent = meta.label;
+    riskPill.className = PILL_BASE + " " + PILL_TONE[result.level];
+    riskSummary.textContent = meta.summary;
+    signalList.replaceChildren(...shown.map(renderSignal));
+
+    renderDns(result.dns);
+    renderHttp(result.http);
+    renderVirusTotal(result.virustotal);
+
+    if (result.assessment_id) showExport(result.assessment_id);
+    else hideExport();
+}`
+        },
+        {
+          name: "renderSignal(signal)",
+          lines: "scan.js:126-154",
+          explain: "Builds one signal list item: a severity dot, title, detail and severity badge. The severity drives the color classes for the dot and badge.",
+          code: String.raw`function renderSignal(signal) {
+    const item = document.createElement("li");
+    item.className = SIGNAL_BASE;
+
+    const dot = document.createElement("span");
+    dot.className = DOT_BASE + " " + DOT_TONE[signal.severity];
+
+    const title = document.createElement("strong");
+    title.textContent = signal.title;
+
+    const detail = document.createElement("span");
+    detail.textContent = signal.detail;
+
+    const badge = document.createElement("em");
+    badge.textContent = SEVERITY_LABELS[signal.severity];
+
+    item.append(dot, title, detail, badge);
+    return item;
+}`
+        },
+        {
+          name: "renderDns(dns)",
+          lines: "scan.js:156-170",
+          explain: "Maps <code>dns.resolved</code> to a status chip and fills the A, AAAA, NS, MX and TXT fields. Arrays are joined, or fall back to an em dash.",
+          code: String.raw`function renderDns(dns) {
+    const resolved = Boolean(dns && dns.resolved);
+    setStatus("dns-status", resolved ? "Resolved" : "No records",
+              resolved ? "good" : "warn");
+
+    setText("dns-a", joinList(dns && dns.a));
+    setText("dns-aaaa", joinList(dns && dns.aaaa));
+    setText("dns-ns", joinList(dns && dns.ns));
+    setText("dns-mx", joinList(dns && dns.mx));
+    setText("dns-txt", (dns && dns.txt_count) + " record(s)");
+}`
+        },
+        {
+          name: "renderHttp(http)",
+          lines: "scan.js:172-205",
+          explain: "Shows HTTP status, final URL, server, redirect count (hop details in the tooltip) and whether a password field was detected. A 5xx response is shown in a warning tone.",
+          code: String.raw`function renderHttp(http) {
+    if (http.reachable) {
+        const tone = (http.status || 0) >= 500 ? "warn" : "good";
+        setStatus("http-status", "HTTP " + http.status, tone);
+    } else {
+        setStatus("http-status", "Unreachable", "bad");
+    }
+    setText("http-final", http.final_url || "—");
+    setText("http-server", http.server || "—");
+    setText("http-redirects", (http.redirects || []).length + " hop(s)");
+    setText("http-form", http.has_password_field ? "Detected" : "Not found");
+}`
+        },
+        {
+          name: "renderVirusTotal(vt)",
+          lines: "scan.js:207-247",
+          explain: "Handles three states: not configured, no report, or available. When available it shows malicious / suspicious / harmless / undetected counts, reputation, categories and a permalink to the report.",
+          code: String.raw`function renderVirusTotal(vt) {
+    if (!vt.configured) {
+        setStatus("vt-status", "Not configured", "idle");
+        return;
+    }
+    if (!vt.available) {
+        setStatus("vt-status", "No report", "warn");
+        return;
+    }
+    const flagged = (vt.malicious || 0) + (vt.suspicious || 0);
+    setStatus("vt-status", flagged ? flagged + " flagged" : "Clean",
+              flagged ? "bad" : "good");
+
+    setText("vt-malicious", String(vt.malicious || 0));
+    setText("vt-suspicious", String(vt.suspicious || 0));
+    setText("vt-harmless", String(vt.harmless || 0));
+    setText("vt-undetected", String(vt.undetected || 0));
+    setText("vt-reputation", vt.reputation ?? "—");
+}`
+        },
+        {
+          name: "displayUrl / export helpers",
+          lines: "scan.js:31-44, 119-124",
+          explain: "<code>displayUrl()</code> strips the scheme for a compact label. <code>showExport()</code> / <code>hideExport()</code> build the PDF URL from the <code>__ID__</code> template and toggle the link.",
+          code: String.raw`function displayUrl(url) {
+    if (!url) return "—";
+    const path = !url.path || url.path === "/" ? "" : url.path;
+    const query = url.query ? "?" + url.query : "";
+    return (url.host || "") + path + query;
+}
+
+function showExport(assessmentId) {
+    exportLink.href = exportUrlTemplate.replace(
+        "__ID__", encodeURIComponent(assessmentId));
+    exportLink.style.display = "inline-flex";
+}`
+        },
+        {
+          name: "Loading / error helpers",
+          lines: "scan.js:305-336",
+          explain: "<code>setScanLoading()</code> toggles the spinner and disabled state. <code>showError()</code> paints the field red and prints the message. <code>clearStatus()</code> resets the field when the analyst edits the input.",
+          code: String.raw`function setScanLoading(loading) {
+    scanBtn.disabled = loading;
+    scanLabel.textContent = loading ? "Analyzing" : "Analyze URL";
+    scanSpinner.classList.toggle("hidden", !loading);
+}
+
+function showError(message) {
+    status.textContent = message;
+    status.classList.remove("text-cyan");
+    status.classList.add("text-high");
+    FIELD_ERROR.forEach((name) => scanField.classList.add(name));
+    hideExport();
+    setCardScanning(false);
+}`
+        }
+      ]
+    },
+
+    dashboard: {
+      title: "dashboard.py",
+      path: "app/routes/dashboard.py",
+      kind: "route",
+      summary: "Flask blueprint. Acts as the HTTP boundary and orchestrator: checks the session, validates input, calls the scanner, persists the result, and returns JSON.",
+      functions: [
+        {
+          name: "analyze_scan()",
+          lines: "dashboard.py:82-118",
+          explain: "The scan endpoint. Reads JSON or form data, extracts <code>url</code>, and calls <code>scan_url()</code>. A <code>ScanError</code> becomes HTTP 400 with the message; any other exception is logged and returns a generic 500. On success it saves the assessment (best effort) and returns the full result with <code>assessment_id</code> / <code>saved</code>.",
+          code: String.raw`@dashboard_bp.post("/scan/analyze")
+def analyze_scan():
+    user = _current_user()
+    if not user:
+        return jsonify({"ok": False, "error": "Session expired."}), 401
+
+    payload = request.get_json(silent=True) or request.form
+    raw = (payload.get("url") or "").strip()
+
+    try:
+        result = scan_url(raw)
+    except ScanError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        current_app.logger.exception("Scan failed for %r", raw)
+        return jsonify({"ok": False, "error": "Scan failed."}), 500
+
+    try:
+        result["assessment_id"] = save_assessment(
+            user["id"], result, client=_store_client())
+        result["saved"] = True
+    except Exception as exc:
+        result["assessment_id"] = None
+        result["saved"] = False
+        result["save_error"] = str(exc)
+
+    return jsonify(result)`
+        },
+        {
+          name: "scan()",
+          lines: "dashboard.py:73-79",
+          explain: "GET <code>/scan</code> renders <code>analyst/scan.html</code> for signed-in users and redirects anonymous visitors to login. This is the page that loads scan.js.",
+          code: String.raw`@dashboard_bp.route("/scan")
+def scan():
+    user = _current_user()
+    if not user:
+        return redirect(url_for("auth.login"))
+    return render_template("analyst/scan.html", user=user)`
+        },
+        {
+          name: "_current_user()",
+          lines: "dashboard.py:31-32",
+          explain: "Reads the authenticated user object from the Flask session. The session is populated during login by the auth blueprint.",
+          code: String.raw`def _current_user():
+    return session.get("user")`
+        },
+        {
+          name: "_store_client()",
+          lines: "dashboard.py:39-52",
+          explain: "Returns a Supabase client authenticated with the current session tokens so row-level security applies. If the tokens cannot be restored, it returns <code>None</code> and the store falls back to the shared client.",
+          code: String.raw`def _store_client():
+    try:
+        return supabase_for_session(session)
+    except Exception:
+        current_app.logger.warning(
+            "Could not restore the Supabase session for assessments",
+            exc_info=True,
+        )
+        return None`
+        },
+        {
+          name: "assessment_export()",
+          lines: "dashboard.py:204-226",
+          explain: "The branch behind the Export PDF link. Loads a saved assessment by id (scoped to the user unless admin), generates a PDF, and returns it as an attachment. Missing rows yield 404; store failures yield 503.",
+          code: String.raw`@dashboard_bp.get("/assessments/<assessment_id>/export.pdf")
+def assessment_export(assessment_id):
+    user = _current_user()
+    if not user:
+        return redirect(url_for("auth.login"))
+
+    assessment = get_assessment(
+        assessment_id, user["id"],
+        include_all=_is_admin(user), client=_store_client())
+    if assessment is None:
+        abort(404)
+
+    pdf = assessment_pdf(assessment, user_name=user.get("name", ""))
+    filename = f"deceptiscan-assessment-{assessment_id[:8]}.pdf"
+    return _pdf_response(pdf, filename)`
+        }
+      ]
+    },
+
+    scan_service: {
+      title: "scan_service.py",
+      path: "app/services/scan_service.py",
+      kind: "service",
+      summary: "Core scanning engine. Normalizes the URL, extracts the registered domain, collects heuristic signals, runs live DNS/HTTP checks, queries VirusTotal, and computes a weighted score.",
+      functions: [
+        {
+          name: "scan_url(raw)",
+          lines: "scan_service.py:529-734",
+          explain: "The orchestrator. Calls <code>_parse_input()</code>, then <code>_extract_domain()</code>, defines the de-duplicating <code>add()</code> helper, runs the heuristic block, DNS, HTTP and VirusTotal, scores the signals, builds positive checks, sorts by severity, and returns a JSON-serializable dict.",
+          code: String.raw`def scan_url(raw):
+    parsed = _parse_input(raw)
+    host = parsed["host"]
+    domain_info = _extract_domain(host)
+
+    signals, seen = [], set()
+
+    def add(severity, title, detail):
+        if title in seen: return
+        seen.add(title)
+        signals.append({"severity": severity,
+                        "title": title, "detail": detail})
+
+    # 1) URL structure + regex heuristics
+    # 2) DNS lookup
+    dns_info = _dns_lookup(host)
+    # 3) HTTP probe
+    http_info = _http_probe(parsed)
+    # 4) VirusTotal
+    vt_info = _virustotal(host, domain_info, parsed["normalized"])
+
+    # 5) weighted score
+    score = min(100, sum(_WEIGHTS[s["severity"]] for s in signals))
+    level = ("high" if score >= _HIGH_THRESHOLD
+             else "medium" if score >= _MEDIUM_THRESHOLD
+             else "low")
+
+    signals.sort(key=lambda s: {"high": 0, "medium": 1, "low": 2}[s["severity"]])
+    return {"ok": True, "url": {...}, "score": score,
+            "level": level, "signals": signals, "checks": checks,
+            "dns": dns_info, "http": http_info, "virustotal": vt_info}`
+        },
+        {
+          name: "_parse_input(raw)",
+          lines: "scan_service.py:195-259",
+          explain: "Validates and normalizes. Adds <code>https://</code> when no scheme exists, allows only http/https, lowercases the host, rejects blank / too-long / spaced input, and calls <code>_host_is_public()</code> to block SSRF targets. Returns structured parts: scheme, host, port, path, query and embedded credentials.",
+          code: String.raw`def _parse_input(raw):
+    value = str(raw or "").strip()
+    if not value:
+        raise ScanError("Enter a domain or URL to scan.")
+    if len(value) > 2048:
+        raise ScanError("That URL is too long to scan.")
+    if re.search(r"\s", value):
+        raise ScanError("URLs cannot contain spaces.")
+
+    candidate = value
+    explicit_scheme = bool(re.match(r"^[a-z][a-z0-9+.-]*://", candidate, re.I))
+    if not explicit_scheme and re.match(r"^[a-z][a-z0-9+.-]*:", candidate, re.I):
+        raise ScanError("Only http and https URLs can be scanned.")
+    if not explicit_scheme:
+        candidate = "https://" + candidate
+
+    parts = urlsplit(candidate)
+    scheme = (parts.scheme or "").lower()
+    if scheme not in ("http", "https") or not parts.hostname:
+        raise ScanError("Enter a valid domain or URL.")
+
+    host = parts.hostname.lower()
+    if not _host_is_public(host):
+        raise ScanError("Only public internet addresses can be scanned.")
+
+    normalized = urlunsplit(
+        (scheme, parts.netloc, parts.path or "/", parts.query, ""))
+    return {"raw": value, "normalized": normalized, "scheme": scheme,
+            "host": host, "port": parts.port, "path": parts.path,
+            "query": parts.query, "username": parts.username,
+            "password": parts.password, "explicit_scheme": explicit_scheme}`
+        },
+        {
+          name: "_host_is_public / _is_public_ip",
+          lines: "scan_service.py:142-192",
+          explain: "SSRF guard. Rejects <code>localhost</code>, <code>.local</code> / <code>.internal</code> / <code>.lan</code> names, and any host resolving to a private, loopback, link-local, multicast, reserved or unspecified address. Unresolvable hosts are allowed through so DNS can report the failure instead of blocking the scan.",
+          code: String.raw`def _is_public_ip(value):
+    ip = _parse_ip(value)
+    if ip is None:
+        return False
+    return bool(ip.is_global and not ip.is_private
+                and not ip.is_loopback and not ip.is_link_local
+                and not ip.is_multicast and not ip.is_reserved)
+
+def _host_is_public(host):
+    host = (host or "").strip("[]").lower()
+    if not host or host == "localhost" or host.endswith(
+            (".localhost", ".local", ".internal", ".home", ".lan")):
+        return False
+    if _parse_ip(host) is not None:
+        return _is_public_ip(host)
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror:
+        return True  # let DNS report the failure
+    return all(_is_public_ip(info[4][0]) for info in infos)`
+        },
+        {
+          name: "_extract_domain(host)",
+          lines: "scan_service.py:262-288",
+          explain: "Uses <code>tldextract</code> to split subdomain, domain and public suffix, then builds <code>registered_domain</code> as <code>domain.suffix</code>. Raw IPs bypass extraction and set <code>is_ip=true</code>. This is what separates <code>login.paypal.com</code> (official) from <code>paypal.secure-login.xyz</code> (suspicious).",
+          code: String.raw`def _extract_domain(host):
+    if _parse_ip(host) is not None:
+        return {"subdomain": "", "domain": host, "suffix": "",
+                "registered_domain": host, "is_ip": True}
+
+    ext = _extractor(host)   # tldextract
+    registered = (f"{ext.domain}.{ext.suffix}"
+                  if ext.domain and ext.suffix else host)
+    return {"subdomain": ext.subdomain, "domain": ext.domain,
+            "suffix": ext.suffix, "registered_domain": registered,
+            "is_ip": False}`
+        },
+        {
+          name: "add() + heuristic signals",
+          lines: "scan_service.py:538-638",
+          explain: "The inner <code>add()</code> appends each signal once per title. The heuristic block then checks raw IP hosts, punycode/non-Latin characters, embedded credentials, lookalike brand tokens (with leetspeak normalization), brand names in the path, credential keywords, hyphenated hosts, risky TLDs, shorteners, odd ports, subdomain depth, digit-heavy hosts, URL length, encoding, open-redirect params, download links and plain HTTP.",
+          code: String.raw`def add(severity, title, detail):
+    if title in seen: return
+    seen.add(title)
+    signals.append({"severity": severity,
+                    "title": title, "detail": detail})
+
+# de-leet so paypa1 -> paypal, g00gle -> google
+normalized_host = _deleet(host.removeprefix("www."))
+normalized_path = _deleet(f"{parsed['path']}?{parsed['query']}".lower())
+
+for brand, official in _BRAND_DOMAINS.items():
+    if brand not in normalized_host: continue
+    if _is_official_host(host, official): continue
+    labels = host.removeprefix("www.").replace(".", "-").split("-")
+    token = next((p for p in labels if p and brand in _deleet(p)), None)
+    add("high", "Lookalike brand token",
+        f'"{token}" resembles {_brand_label(brand)}.')
+
+keyword_hits = [w for w in _KEYWORDS
+                if w in normalized_host or w in normalized_path]
+if keyword_hits:
+    add("medium", "Credential keyword cluster",
+        ", ".join(keyword_hits[:5]))`
+        },
+        {
+          name: "_dns_lookup(host)",
+          lines: "scan_service.py:291-353",
+          explain: "Queries A, AAAA, CNAME, NS, MX and TXT with a 4-second timeout. The domain is <code>resolved</code> when any A/AAAA/CNAME record exists. Raw IPs short-circuit to resolved. A failure to resolve becomes a medium \"Domain does not resolve\" signal.",
+          code: String.raw`def _dns_lookup(host):
+    result = {"resolved": False, "a": [], "aaaa": [], "cname": [],
+              "ns": [], "mx": [], "txt_count": 0, "error": None}
+    if _parse_ip(host) is not None:
+        result["resolved"] = True
+        result["a" if ":" not in host else "aaaa"] = [host]
+        return result
+
+    resolver = dns.resolver.Resolver()
+    resolver.lifetime = 4
+    resolver.timeout = 4
+
+    def query(rtype):
+        try:
+            answers = resolver.resolve(host, rtype)
+        except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN,
+                dns.resolver.NoNameservers, dns.exception.Timeout):
+            return []
+        return [a.to_text().rstrip(".") for a in answers]
+
+    result["a"] = query("A")
+    result["aaaa"] = query("AAAA")
+    result["cname"] = query("CNAME")
+    result["ns"] = query("NS")
+    result["mx"] = query("MX")
+    result["txt_count"] = len(query("TXT"))
+    result["resolved"] = bool(result["a"] or result["aaaa"] or result["cname"])
+    return result`
+        },
+        {
+          name: "_http_probe(parsed) / _read_body()",
+          lines: "scan_service.py:356-440",
+          explain: "Follows up to 6 redirects manually, re-checking <code>_host_is_public()</code> at every hop. Records status, server, content-type and final URL, captures the redirect chain, and reads up to 200 KB of HTML/text to detect a password input. Cross-domain redirects, HTTP hops, password forms and 5xx responses each add a signal.",
+          code: String.raw`def _http_probe(parsed):
+    result = {"reachable": False, "status": None,
+              "final_url": parsed["normalized"], "redirects": [],
+              "server": None, "content_type": None,
+              "has_password_field": False, "error": None}
+    session = requests.Session()
+    session.headers.update({"User-Agent": _USER_AGENT})
+    current = parsed["normalized"]
+
+    try:
+        for _ in range(_MAX_REDIRECTS + 1):
+            host = (urlsplit(current).hostname or "").lower()
+            if not _host_is_public(host):
+                result["error"] = "Redirected to a private address."
+                break
+            response = session.get(current, timeout=_HTTP_TIMEOUT,
+                                   allow_redirects=False, stream=True)
+            result.update(status=response.status_code, reachable=True,
+                          server=response.headers.get("Server"),
+                          final_url=current)
+            if response.is_redirect:
+                target = urljoin(current, response.headers["Location"])
+                result["redirects"].append({"status": response.status_code,
+                                            "from": current, "to": target})
+                current = target
+                continue
+            body = _read_body(response)
+            if body and _PASSWORD_FIELD.search(body.decode("utf-8", "ignore")):
+                result["has_password_field"] = True
+            break
+    except requests.RequestException as exc:
+        result["error"] = f"{exc.__class__.__name__}: {exc}"
+    finally:
+        session.close()
+    return result`
+        },
+        {
+          name: "_virustotal() / _vt_stats()",
+          lines: "scan_service.py:443-526",
+          explain: "Encodes the URL id (base64url, no padding) and queries the URL report, then the domain report (or the IP endpoint for raw-IP hosts). Maps vendor stats into malicious / suspicious / harmless / undetected plus reputation and categories. Missing key, 404, 401/403 and 429 are handled gracefully without failing the scan.",
+          code: String.raw`def _virustotal(host, domain_info, normalized):
+    api_key = os.getenv("VIRUSTOTAL_API_KEY")
+    result = {"configured": bool(api_key), "available": False,
+              "malicious": 0, "suspicious": 0, "harmless": 0,
+              "undetected": 0, "error": None, "permalink": None}
+    if not api_key:
+        result["error"] = "VIRUSTOTAL_API_KEY is not configured."
+        return result
+
+    headers = {"x-apikey": api_key}
+    domain = domain_info["registered_domain"] or host
+    if not domain_info["is_ip"]:
+        url_id = base64.urlsafe_b64encode(
+            normalized.encode("utf-8")).decode().rstrip("=")
+        targets = [
+            ("url", f"https://www.virustotal.com/api/v3/urls/{url_id}"),
+            ("domain", f"https://www.virustotal.com/api/v3/domains/{domain}"),
+        ]
+    else:
+        targets = [("ip", f"https://www.virustotal.com/api/v3/ip_addresses/{host}")]
+
+    for kind, endpoint in targets:
+        response = requests.get(endpoint, headers=headers, timeout=_VT_TIMEOUT)
+        if response.status_code == 200:
+            attrs = response.json()["data"]["attributes"]
+            result.update(_vt_stats(attrs))
+            result["available"] = True
+            result["target"] = kind
+            return result
+        if response.status_code in (401, 403):
+            result["error"] = "VirusTotal rejected the API key."
+            return result
+        if response.status_code == 429:
+            result["error"] = "VirusTotal rate limit reached."
+            return result
+    result["error"] = "No VirusTotal report exists for this target yet."
+    return result`
+        },
+        {
+          name: "Scoring",
+          lines: "scan_service.py:38-40, 683-690",
+          explain: "Every signal is weighted: high = 36, medium = 18, low = 9. The score is the sum capped at 100. Level is <code>high</code> at 55+, <code>medium</code> at 25+, otherwise <code>low</code>. Positive checks (HTTPS, resolves, clean VirusTotal, conventional TLD) are collected separately so clean URLs still show reassuring findings.",
+          code: String.raw`_WEIGHTS = {"high": 36, "medium": 18, "low": 9}
+_HIGH_THRESHOLD = 55
+_MEDIUM_THRESHOLD = 25
+
+score = min(100, sum(_WEIGHTS[s["severity"]] for s in signals))
+if score >= _HIGH_THRESHOLD:
+    level = "high"
+elif score >= _MEDIUM_THRESHOLD:
+    level = "medium"
+else:
+    level = "low"`
+        }
+      ]
+    },
+
+    assessment_store: {
+      title: "assessment_store.py",
+      path: "app/services/assessment_store.py",
+      kind: "service",
+      summary: "Supabase persistence and aggregation. Saves each scan and powers the dashboard, history, insights and PDF reports.",
+      functions: [
+        {
+          name: "save_assessment(user_id, result, client)",
+          lines: "assessment_store.py:98-128",
+          explain: "Generates a UUID, flattens the result into columns (url, host, registered_domain, score, level, risk_count) plus JSON blobs (signals, checks, dns, http, virustotal), and inserts into the <code>assessments</code> table using the session client. Failures are wrapped in <code>AssessmentStoreError</code> with a friendly message.",
+          code: String.raw`def save_assessment(user_id, result, *, client=None):
+    assessment_id = str(uuid.uuid4())
+    url_info = result.get("url") or {}
+
+    payload = {
+        "id": assessment_id,
+        "user_id": str(user_id),
+        "url": result.get("input") or url_info.get("normalized"),
+        "normalized_url": url_info.get("normalized"),
+        "registered_domain": url_info.get("registered_domain"),
+        "host": url_info.get("host"),
+        "score": int(result.get("score") or 0),
+        "level": result.get("level") or "low",
+        "risk_count": int(result.get("risk_count") or 0),
+        "signals": result.get("signals") or [],
+        "checks": result.get("checks") or [],
+        "dns": result.get("dns") or {},
+        "http": result.get("http") or {},
+        "virustotal": result.get("virustotal") or {},
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    try:
+        _client(client).table("assessments").insert(payload).execute()
+    except Exception as exc:
+        raise AssessmentStoreError(_friendly_error(exc)) from exc
+    return assessment_id`
+        },
+        {
+          name: "_client(client)",
+          lines: "assessment_store.py:45-46",
+          explain: "Returns the session-scoped Supabase client when provided, otherwise the shared client. The shared client is a fallback so the app still reports a friendly error when the session tokens are missing.",
+          code: String.raw`def _client(client):
+    return client or supabase`
+        },
+        {
+          name: "_friendly_error(exc)",
+          lines: "assessment_store.py:49-60",
+          explain: "Translates PostgREST/Supabase errors into readable messages: missing table (migration not applied), permission denied, expired JWT, or a generic unavailability message.",
+          code: String.raw`def _friendly_error(exc):
+    text = str(exc)
+    if "Could not find the table" in text or "PGRST205" in text:
+        return "Assessment storage is not set up. Apply the migration."
+    if "permission denied" in text.lower() or "42501" in text:
+        return "You do not have permission to access assessment storage."
+    if "JWT" in text or "401" in text:
+        return "Your session expired. Sign in again."
+    return "Assessment storage is unavailable right now."`
+        },
+        {
+          name: "_row_to_assessment(row)",
+          lines: "assessment_store.py:76-95",
+          explain: "Converts a database row back into the API shape used by the templates: parses the JSON columns and rebuilds the nested <code>url</code> object plus <code>assessment_id</code>.",
+          code: String.raw`def _row_to_assessment(row):
+    data = dict(row)
+    for field in ("signals", "checks"):
+        data[field] = _as_json(data.get(field), [])
+    for field in ("dns", "http", "virustotal"):
+        data[field] = _as_json(data.get(field), {})
+
+    raw_url = data.get("url") or ""
+    host = data.get("host") or ""
+    data["input"] = raw_url
+    data["url"] = {
+        "normalized": data.get("normalized_url") or raw_url,
+        "host": host,
+        "registered_domain": data.get("registered_domain") or "",
+    }
+    data["assessment_id"] = str(data["id"]) if data.get("id") else None
+    return data`
+        },
+        {
+          name: "list_assessments(...)",
+          lines: "assessment_store.py:143-173",
+          explain: "Selects rows scoped to the user unless <code>include_all</code> (admin), filters by level and search, orders by <code>created_at</code> descending, and clamps the limit. Search is sanitized before building the <code>or_</code> expression.",
+          code: String.raw`def list_assessments(user_id, *, include_all=False, level=None,
+                     search=None, limit=100, client=None):
+    query = _client(client).table("assessments").select("*")
+    if not include_all:
+        query = query.eq("user_id", str(user_id))
+    if level in ("high", "medium", "low"):
+        query = query.eq("level", level)
+    if search:
+        pattern = f"%{search}%"
+        query = query.or_(
+            f"url.ilike.{pattern},normalized_url.ilike.{pattern}")
+    query = query.order("created_at", desc=True).limit(min(limit, 500))
+    return [_row_to_assessment(r) for r in query.execute().data or []]`
+        },
+        {
+          name: "assessment_stats(...)",
+          lines: "assessment_store.py:229-313",
+          explain: "Aggregates counts, percentages, average score, top signals, 7-day buckets, VirusTotal-flagged count and unique domains. This feeds the analyst dashboard, insights charts and the insights PDF.",
+          code: String.raw`def assessment_stats(user_id, *, include_all=False, client=None):
+    rows = list_assessments(user_id, include_all=include_all,
+                            limit=500, client=client)
+    counts = {"high": 0, "medium": 0, "low": 0}
+    scores, domains, signal_counts = [], set(), {}
+
+    for row in rows:
+        counts[row.get("level", "low")] += 1
+        scores.append(int(row.get("score") or 0))
+        if row.get("registered_domain"):
+            domains.add(row["registered_domain"])
+        for signal in row.get("signals") or []:
+            title = signal.get("title", "Unknown")
+            signal_counts[title] = signal_counts.get(title, 0) + 1
+
+    return {"total": len(rows), "counts": counts,
+            "average_score": round(sum(scores) / len(scores)) if scores else 0,
+            "top_signals": sorted(signal_counts.items(),
+                                  key=lambda kv: kv[1], reverse=True)[:8],
+            "unique_domains": len(domains)}`
+        }
+      ]
+    },
+
+    dns: {
+      title: "DNS resolver",
+      path: "dnspython → resolver.resolve()",
+      kind: "external",
+      summary: "External DNS resolution. Answers whether the domain exists and what infrastructure it uses. The scan_service calls it through _dns_lookup().",
+      functions: [
+        {
+          name: "Record queries",
+          lines: "scan_service.py:342-348",
+          explain: "A/AAAA provide addresses, CNAME provides aliases, NS shows nameservers, MX shows mail routing, and TXT often holds verification/SPF data. Any A, AAAA or CNAME marks the domain as resolved; otherwise a medium risk signal is added.",
+          code: String.raw`result["a"] = query("A")
+result["aaaa"] = query("AAAA")
+result["cname"] = query("CNAME")
+result["ns"] = query("NS")
+result["mx"] = query("MX")
+result["txt_count"] = len(query("TXT"))
+result["resolved"] = bool(
+    result["a"] or result["aaaa"] or result["cname"])`
+        },
+        {
+          name: "Failure handling",
+          lines: "scan_service.py:315-327",
+          explain: "NoAnswer, NXDOMAIN, NoNameservers and timeouts are swallowed and returned as empty lists. A dead or non-existent domain becomes a risk signal rather than crashing the request.",
+          code: String.raw`def query(rtype):
+    try:
+        answers = resolver.resolve(host, rtype)
+    except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN,
+            dns.resolver.NoNameservers, dns.exception.Timeout):
+        return []
+    return [a.to_text().rstrip(".") for a in answers]`
+        }
+      ]
+    },
+
+    http: {
+      title: "Target website",
+      path: "requests → GET current URL",
+      kind: "external",
+      summary: "External HTTP fetch. Observes the live landing page and its redirect behavior. The scan_service drives it through _http_probe().",
+      functions: [
+        {
+          name: "Redirect-safe fetch",
+          lines: "scan_service.py:397-427",
+          explain: "Uses <code>allow_redirects=False</code> and walks up to 6 hops manually so each destination can be SSRF-checked. A hop to a private or reserved address aborts with an error signal. Each hop is recorded as <code>{status, from, to}</code>.",
+          code: String.raw`for _ in range(_MAX_REDIRECTS + 1):
+    host = (urlsplit(current).hostname or "").lower()
+    if not _host_is_public(host):
+        result["error"] = "Redirected to a private address."
+        break
+
+    response = session.get(current, timeout=_HTTP_TIMEOUT,
+                           allow_redirects=False, stream=True)
+    result.update(status=response.status_code, reachable=True,
+                  server=response.headers.get("Server"),
+                  final_url=current)
+
+    if response.is_redirect:
+        target = urljoin(current, response.headers["Location"])
+        result["redirects"].append({"status": response.status_code,
+                                    "from": current, "to": target})
+        current = target
+        continue`
+        },
+        {
+          name: "Response inspection",
+          lines: "scan_service.py:356-372, 429-431",
+          explain: "Reads at most 200 KB of HTML/text and searches for a password input. A password field, a redirect to a different registered domain, an HTTP hop, or a 5xx response each become signals.",
+          code: String.raw`def _read_body(response):
+    content_type = response.headers.get("Content-Type", "").lower()
+    if "html" not in content_type and "text" not in content_type:
+        return b""
+    data = bytearray()
+    for chunk in response.iter_content(8192):
+        data.extend(chunk)
+        if len(data) >= _MAX_BODY_BYTES:
+            break
+    return bytes(data[:_MAX_BODY_BYTES])
+
+# in _http_probe:
+body = _read_body(response)
+if body and _PASSWORD_FIELD.search(body.decode("utf-8", "ignore")):
+    result["has_password_field"] = True`
+        }
+      ]
+    },
+
+    vt: {
+      title: "VirusTotal API",
+      path: "https://www.virustotal.com/api/v3",
+      kind: "external",
+      summary: "External threat intelligence. Cross-checks the URL/domain/IP against many security vendors. The scan_service calls it through _virustotal().",
+      functions: [
+        {
+          name: "Target selection",
+          lines: "scan_service.py:479-494",
+          explain: "Non-IP targets query the URL report first, then the domain report. IP targets query the IP endpoint. VirusTotal identifies URLs by the base64url encoding of the normalized URL with padding removed.",
+          code: String.raw`domain = domain_info["registered_domain"] or host
+if not domain_info["is_ip"]:
+    url_id = base64.urlsafe_b64encode(
+        normalized.encode("utf-8")).decode().rstrip("=")
+    targets = [
+        ("url", f"https://www.virustotal.com/api/v3/urls/{url_id}"),
+        ("domain", f"https://www.virustotal.com/api/v3/domains/{domain}"),
+    ]
+else:
+    targets = [("ip", f"https://www.virustotal.com/api/v3/ip_addresses/{host}")]`
+        },
+        {
+          name: "Stats mapping",
+          lines: "scan_service.py:443-453",
+          explain: "<code>_vt_stats()</code> maps <code>last_analysis_stats</code> to malicious / suspicious / harmless / undetected, plus reputation and categories. In <code>scan_url()</code>, malicious &gt; 0 adds a high signal; suspicious &gt; 0 adds a medium signal.",
+          code: String.raw`def _vt_stats(attributes):
+    stats = attributes.get("last_analysis_stats") or {}
+    categories = attributes.get("categories") or {}
+    return {
+        "malicious": int(stats.get("malicious", 0) or 0),
+        "suspicious": int(stats.get("suspicious", 0) or 0),
+        "harmless": int(stats.get("harmless", 0) or 0),
+        "undetected": int(stats.get("undetected", 0) or 0),
+        "reputation": attributes.get("reputation"),
+        "categories": sorted({str(v) for v in categories.values()})[:6],
+    }`
+        },
+        {
+          name: "Error handling",
+          lines: "scan_service.py:504-525",
+          explain: "HTTP 200 returns the report. 404 means no report yet and the next target is tried. 401/403 means the key is rejected. 429 means the rate limit was hit. Each case returns a descriptive error without failing the whole scan.",
+          code: String.raw`if response.status_code == 200:
+    attrs = response.json()["data"]["attributes"]
+    result.update(_vt_stats(attrs))
+    result["available"] = True
+    return result
+if response.status_code in (401, 403):
+    result["error"] = "VirusTotal rejected the API key."
+    return result
+if response.status_code == 429:
+    result["error"] = "VirusTotal rate limit reached."
+    return result`
+        }
+      ]
+    },
+
+    supabase: {
+      title: "Supabase (assessments)",
+      path: "public.assessments · Postgres + RLS",
+      kind: "external",
+      summary: "The database that stores every scan. Row-level security keeps each analyst's data private while admins can aggregate across all users.",
+      functions: [
+        {
+          name: "Row shape",
+          lines: "migration 20261107070004",
+          explain: "One row per scan. Scalar columns: <code>id</code>, <code>user_id</code>, <code>url</code>, <code>normalized_url</code>, <code>registered_domain</code>, <code>host</code>, <code>score</code>, <code>level</code>, <code>risk_count</code>, <code>created_at</code>. JSONB columns: <code>signals</code>, <code>checks</code>, <code>dns</code>, <code>http</code>, <code>virustotal</code>.",
+          code: String.raw`create table if not exists public.assessments (
+    id                uuid primary key default gen_random_uuid(),
+    user_id           uuid not null default auth.uid()
+                      references auth.users (id) on delete cascade,
+    url               text not null,
+    normalized_url    text,
+    registered_domain text,
+    host              text,
+    score             integer not null default 0,
+    level             text not null default 'low',
+    risk_count        integer not null default 0,
+    signals           jsonb not null default '[]'::jsonb,
+    checks            jsonb not null default '[]'::jsonb,
+    dns               jsonb not null default '{}'::jsonb,
+    http              jsonb not null default '{}'::jsonb,
+    virustotal        jsonb not null default '{}'::jsonb,
+    created_at        timestamptz not null default now(),
+    constraint assessments_score_check check (score between 0 and 100),
+    constraint assessments_level_check check (level in ('high','medium','low'))
+);`
+        },
+        {
+          name: "Access control",
+          lines: "migration · policies",
+          explain: "RLS is enabled. Owners can select/insert/delete their own rows; admins (<code>public.is_admin()</code>) can access every row. There is no update policy because assessments are immutable. The Flask store passes a session-scoped client so these policies apply.",
+          code: String.raw`alter table public.assessments enable row level security;
+
+create policy "assessments_select_own_or_admin"
+on public.assessments for select to authenticated
+using (auth.uid() = user_id or public.is_admin());
+
+create policy "assessments_insert_own_or_admin"
+on public.assessments for insert to authenticated
+with check (auth.uid() = user_id or public.is_admin());`
+        },
+        {
+          name: "Downstream use",
+          lines: "assessment_store.py",
+          explain: "The same rows feed the analyst dashboard stats, assessment history, insights charts, and the assessment/insights PDF exports. <code>assessment_stats()</code> reads up to 500 rows and aggregates them in Python.",
+          code: String.raw`rows = list_assessments(user_id, include_all=include_all,
+                        limit=500, client=client)
+counts = {"high": 0, "medium": 0, "low": 0}
+for row in rows:
+    counts[row.get("level", "low")] += 1
+    ...
+return {"total": len(rows), "counts": counts,
+        "average_score": ..., "top_signals": ..., "unique_domains": ...}`
+        }
+      ]
+    }
+  };
+
+  const EDGES = [
+    { from: "scan_html",        to: "scan_js",          label: "DOM ids + data-*",     dashed: false },
+    { from: "scan_js",          to: "dashboard",        label: "POST /scan/analyze",   dashed: false },
+    { from: "dashboard",        to: "scan_service",     label: "scan_url(raw)",        dashed: false },
+    { from: "scan_service",     to: "dns",              label: "A / AAAA / MX ...",    dashed: false },
+    { from: "scan_service",     to: "http",             label: "GET + redirects",      dashed: false },
+    { from: "scan_service",     to: "vt",               label: "reputation lookup",    dashed: false },
+    { from: "dashboard",        to: "assessment_store", label: "save_assessment()",    dashed: false },
+    { from: "assessment_store", to: "supabase",         label: "insert / select",      dashed: false },
+    { from: "dashboard",        to: "scan_js",          label: "JSON response",        dashed: true  },
+    { from: "scan_js",          to: "scan_html",        label: "render into DOM",      dashed: true  }
+  ];
+
+  /* ============================================================
+     CODE-BY-CODE ANNOTATIONS
+     Keyed by node id -> function index -> ordered steps.
+     Each step pairs a code fragment with a plain-English note.
+     ============================================================ */
+  const CODE_NOTES = {
+    scan_html: {
+      0: [
+        { code: String.raw`<form id="scan-form"`, note: `The form is the entry point. scan.js looks it up by id and bails out early if it is not on the page.` },
+        { code: String.raw`data-analyze-url="{{ url_for('dashboard.analyze_scan') }}"`, note: `Flask resolves the POST route at render time, so the browser receives the concrete URL instead of a hardcoded path.` },
+        { code: String.raw`data-export-url="{{ url_for('dashboard.assessment_export', assessment_id='__ID__') }}"`, note: `Holds the PDF route with an <code>__ID__</code> placeholder that scan.js replaces with the real assessment id.` },
+        { code: String.raw`novalidate>`, note: `Turns off native browser validation so scan.js can show consistent inline errors.` }
+      ],
+      1: [
+        { code: String.raw`<input id="scan-url" name="url" type="text" ...>`, note: `Where the analyst types the target; scan.js reads its value on submit.` },
+        { code: String.raw`<button id="scan-submit" type="submit">Analyze URL</button>`, note: `Submit control. scan.js disables it and swaps in a spinner while scanning.` },
+        { code: String.raw`<div id="scan-result">`, note: `Container for the whole result card; scan.js toggles its scanning/live state.` },
+        { code: String.raw`<div id="score-ring" style="--score: 0">`, note: `The ring is a conic gradient whose fill is driven by the <code>--score</code> CSS variable.` },
+        { code: String.raw`<span id="score-value">0</span>`, note: `Numeric score; render() overwrites its text.` },
+        { code: String.raw`<span id="risk-pill">Low risk</span>`, note: `Badge whose text and color change with the risk level.` },
+        { code: String.raw`<ul id="signal-list"></ul>`, note: `Empty list that render() fills with signal rows.` }
+      ]
+    },
+
+    scan_js: {
+      0: [
+        { code: String.raw`const value = String(raw || "").trim();`, note: `Normalizes the raw input and guards against null.` },
+        { code: String.raw`if (!value) { showError("Enter a valid domain or URL"); return; }`, note: `Stops immediately when the field is empty.` },
+        { code: String.raw`clearStatus();`, note: `Clears any previous error styling before a new attempt.` },
+        { code: String.raw`const token = ++scanToken;`, note: `Increments a token so a late response from an older request can be ignored.` },
+        { code: String.raw`if (activeController) activeController.abort();`, note: `Cancels the previous in-flight request.` },
+        { code: String.raw`activeController = new AbortController();`, note: `Creates a fresh abort handle for this request.` },
+        { code: String.raw`setScanLoading(true);
+setCardScanning(true);`, note: `Puts the button and result card into the loading state.` },
+        { code: String.raw`const response = await fetch(analyzeUrl, {`, note: `Sends the scan request to the endpoint from data-analyze-url.` },
+        { code: String.raw`method: "POST",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify({ url: value }),
+signal: activeController.signal`, note: `Sends JSON containing the URL and attaches the abort signal.` },
+        { code: String.raw`const data = await response.json().catch(() => null);`, note: `Parses the JSON; returns null instead of throwing on a bad or empty body.` },
+        { code: String.raw`if (token !== scanToken) return;`, note: `Discards the response if a newer scan has started.` },
+        { code: String.raw`if (!response.ok || !data || data.ok === false) {
+    showError((data && data.error) || "The scan failed.");
+    return;
+}`, note: `Handles HTTP and application-level failures using the server's message.` },
+        { code: String.raw`render(data);`, note: `Paints the successful result into the template.` },
+        { code: String.raw`setCardScanning(false);`, note: `Returns the result card to the live state.` },
+        { code: String.raw`if (error.name === "AbortError") return;`, note: `Ignores intentional cancellations.` },
+        { code: String.raw`showError("Could not reach the scan service.");`, note: `Shows a connection error for real failures.` },
+        { code: String.raw`finally { if (token === scanToken) setScanLoading(false); }`, note: `Always clears the loading state for the latest request.` }
+      ],
+      1: [
+        { code: String.raw`const meta = LEVELS[result.level] || LEVELS.low;`, note: `Looks up the label, color and summary for the returned risk level.` },
+        { code: String.raw`const signals = result.signals || [];
+const checks = result.checks || [];`, note: `Defensive defaults so missing arrays cannot break rendering.` },
+        { code: String.raw`const shown = signals.slice()
+    .sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])
+    .slice(0, 4);`, note: `Copies, sorts high-to-low by severity, and keeps the top four signals.` },
+        { code: String.raw`if (shown.length < 3) {
+    checks.slice(0, 3 - shown.length).forEach((c) =>
+        shown.push({ severity: "safe", title: c.title, detail: c.detail }));
+}`, note: `Backfills with positive checks when there are only a few risk signals.` },
+        { code: String.raw`resultUrl.textContent = displayUrl(result.url);`, note: `Shows a compact host + path + query label.` },
+        { code: String.raw`scoreValue.textContent = String(result.score);`, note: `Writes the numeric score.` },
+        { code: String.raw`scoreRing.style.setProperty("--score", result.score);
+scoreRing.style.setProperty("--ring-color", meta.color);`, note: `Drives the conic-gradient ring and its glow color.` },
+        { code: String.raw`riskPill.textContent = meta.label;
+riskPill.className = PILL_BASE + " " + PILL_TONE[result.level];
+riskSummary.textContent = meta.summary;`, note: `Updates the risk badge text, color classes and explanation.` },
+        { code: String.raw`signalList.replaceChildren(...shown.map(renderSignal));`, note: `Replaces the list contents with freshly built signal rows.` },
+        { code: String.raw`renderDns(result.dns);
+renderHttp(result.http);
+renderVirusTotal(result.virustotal);`, note: `Renders the three supporting panels.` },
+        { code: String.raw`if (result.assessment_id) showExport(result.assessment_id);
+else hideExport();`, note: `Shows the PDF link only when the scan was persisted.` }
+      ],
+      2: [
+        { code: String.raw`const item = document.createElement("li");
+item.className = SIGNAL_BASE;`, note: `Creates the row container with base styling.` },
+        { code: String.raw`const dot = document.createElement("span");
+dot.className = DOT_BASE + " " + DOT_TONE[signal.severity];`, note: `A colored dot reflects the signal severity.` },
+        { code: String.raw`title.textContent = signal.title;
+detail.textContent = signal.detail;`, note: `Bold title plus a short explanation of the finding.` },
+        { code: String.raw`badge.textContent = SEVERITY_LABELS[signal.severity];`, note: `High / Medium / Low badge.` },
+        { code: String.raw`item.append(dot, title, detail, badge);
+return item;`, note: `Assembles and returns the row.` }
+      ],
+      3: [
+        { code: String.raw`const resolved = Boolean(dns && dns.resolved);`, note: `Reads the resolved flag safely.` },
+        { code: String.raw`setStatus("dns-status", resolved ? "Resolved" : "No records",
+          resolved ? "good" : "warn");`, note: `Updates the status chip text and color.` },
+        { code: String.raw`setText("dns-a", joinList(dns && dns.a));
+setText("dns-aaaa", joinList(dns && dns.aaaa));
+setText("dns-ns", joinList(dns && dns.ns));
+setText("dns-mx", joinList(dns && dns.mx));`, note: `Fills each record row with joined values or an em dash.` },
+        { code: String.raw`setText("dns-txt", (dns && dns.txt_count) + " record(s)");`, note: `Shows the TXT record count.` }
+      ],
+      4: [
+        { code: String.raw`if (http.reachable) {
+    const tone = (http.status || 0) >= 500 ? "warn" : "good";
+    setStatus("http-status", "HTTP " + http.status, tone);
+} else {
+    setStatus("http-status", "Unreachable", "bad");
+}`, note: `Shows the status code, using a warning tone for 5xx, or marks the site unreachable.` },
+        { code: String.raw`setText("http-final", http.final_url || "—");
+setText("http-server", http.server || "—");`, note: `Shows where the redirect chain ended and the Server header.` },
+        { code: String.raw`setText("http-redirects", (http.redirects || []).length + " hop(s)");`, note: `Counts redirect hops.` },
+        { code: String.raw`setText("http-form", http.has_password_field ? "Detected" : "Not found");`, note: `Reports whether a password field was seen.` }
+      ],
+      5: [
+        { code: String.raw`if (!vt.configured) {
+    setStatus("vt-status", "Not configured", "idle");
+    return;
+}`, note: `Handles a missing API key.` },
+        { code: String.raw`if (!vt.available) {
+    setStatus("vt-status", "No report", "warn");
+    return;
+}`, note: `Handles a missing report or failed lookup.` },
+        { code: String.raw`const flagged = (vt.malicious || 0) + (vt.suspicious || 0);
+setStatus("vt-status", flagged ? flagged + " flagged" : "Clean",
+          flagged ? "bad" : "good");`, note: `Total vendors that flagged the target drives the status chip.` },
+        { code: String.raw`setText("vt-malicious", String(vt.malicious || 0));
+setText("vt-suspicious", String(vt.suspicious || 0));
+setText("vt-harmless", String(vt.harmless || 0));
+setText("vt-undetected", String(vt.undetected || 0));`, note: `Writes each vendor count.` },
+        { code: String.raw`setText("vt-reputation", vt.reputation ?? "—");`, note: `Shows reputation or an em dash.` }
+      ],
+      6: [
+        { code: String.raw`const path = !url.path || url.path === "/" ? "" : url.path;
+const query = url.query ? "?" + url.query : "";
+return (url.host || "") + path + query;`, note: `Builds a compact label without the scheme.` },
+        { code: String.raw`exportLink.href = exportUrlTemplate.replace(
+    "__ID__", encodeURIComponent(assessmentId));`, note: `Injects the assessment id into the PDF URL.` },
+        { code: String.raw`exportLink.style.display = "inline-flex";`, note: `Reveals the export link.` }
+      ],
+      7: [
+        { code: String.raw`scanBtn.disabled = loading;
+scanLabel.textContent = loading ? "Analyzing" : "Analyze URL";
+scanSpinner.classList.toggle("hidden", !loading);`, note: `Disables the button and swaps label for spinner.` },
+        { code: String.raw`status.textContent = message;
+status.classList.remove("text-cyan");
+status.classList.add("text-high");`, note: `Prints the error message in red.` },
+        { code: String.raw`FIELD_ERROR.forEach((name) => scanField.classList.add(name));`, note: `Adds red border, ring and shake classes to the field.` },
+        { code: String.raw`hideExport();
+setCardScanning(false);`, note: `Resets the export link and result card state.` }
+      ]
+    },
+
+    dashboard: {
+      0: [
+        { code: String.raw`@dashboard_bp.post("/scan/analyze")`, note: `Registers the POST endpoint.` },
+        { code: String.raw`user = _current_user();
+if not user:
+    return jsonify({"ok": False, "error": "Session expired."}), 401`, note: `Requires an authenticated session.` },
+        { code: String.raw`payload = request.get_json(silent=True) or request.form
+raw = (payload.get("url") or "").strip()`, note: `Accepts JSON or form data and extracts the trimmed URL.` },
+        { code: String.raw`try:
+    result = scan_url(raw)`, note: `Delegates the entire scan to the service.` },
+        { code: String.raw`except ScanError as exc:
+    return jsonify({"ok": False, "error": str(exc)}), 400`, note: `Returns validation errors verbatim with HTTP 400.` },
+        { code: String.raw`except Exception:
+    current_app.logger.exception("Scan failed for %r", raw)
+    return jsonify({"ok": False, "error": "Scan failed."}), 500`, note: `Logs unexpected errors and returns a generic 500.` },
+        { code: String.raw`try:
+    result["assessment_id"] = save_assessment(
+        user["id"], result, client=_store_client())
+    result["saved"] = True`, note: `Persists the result (best effort) and marks it saved.` },
+        { code: String.raw`except Exception as exc:
+    result["assessment_id"] = None
+    result["saved"] = False
+    result["save_error"] = str(exc)`, note: `A persistence failure does not block the scan response.` },
+        { code: String.raw`return jsonify(result)`, note: `Returns the full result as JSON.` }
+      ],
+      1: [
+        { code: String.raw`user = _current_user();
+if not user:
+    return redirect(url_for("auth.login"))`, note: `Guards the page behind login.` },
+        { code: String.raw`return render_template("analyst/scan.html", user=user)`, note: `Renders the scan page that loads scan.js.` }
+      ],
+      2: [
+        { code: String.raw`return session.get("user")`, note: `Reads the user dict stored in the Flask session at login.` }
+      ],
+      3: [
+        { code: String.raw`try:
+    return supabase_for_session(session)`, note: `Builds a Supabase client from the session tokens.` },
+        { code: String.raw`except Exception:
+    current_app.logger.warning(...)
+    return None`, note: `Falls back to the shared client when tokens are missing.` }
+      ],
+      4: [
+        { code: String.raw`@dashboard_bp.get("/assessments/<assessment_id>/export.pdf")`, note: `Registers the PDF route with an id path parameter.` },
+        { code: String.raw`user = _current_user();
+if not user:
+    return redirect(url_for("auth.login"))`, note: `Requires login.` },
+        { code: String.raw`assessment = get_assessment(
+    assessment_id, user["id"],
+    include_all=_is_admin(user), client=_store_client())`, note: `Loads the row scoped to the user (admins can read all).` },
+        { code: String.raw`if assessment is None:
+    abort(404)`, note: `Missing rows return 404.` },
+        { code: String.raw`pdf = assessment_pdf(assessment, user_name=user.get("name", ""))
+filename = f"deceptiscan-assessment-{assessment_id[:8]}.pdf"
+return _pdf_response(pdf, filename)`, note: `Generates the PDF, builds a short filename, and returns it as a download.` }
+      ]
+    },
+
+    scan_service: {
+      0: [
+        { code: String.raw`parsed = _parse_input(raw)`, note: `Normalizes and validates the input first.` },
+        { code: String.raw`host = parsed["host"]
+domain_info = _extract_domain(host)`, note: `Splits the host into subdomain, domain and suffix.` },
+        { code: String.raw`signals, seen = [], set()`, note: `Collects findings and de-duplicates by title.` },
+        { code: String.raw`def add(severity, title, detail):
+    if title in seen: return
+    seen.add(title)
+    signals.append({...})`, note: `Inner helper that records a signal only once per title.` },
+        { code: String.raw`# 1) URL structure + regex heuristics`, note: `The large heuristic block appends the structural signals.` },
+        { code: String.raw`dns_info = _dns_lookup(host)`, note: `Live DNS resolution.` },
+        { code: String.raw`http_info = _http_probe(parsed)`, note: `Live HTTP fetch and redirect inspection.` },
+        { code: String.raw`vt_info = _virustotal(host, domain_info, parsed["normalized"])`, note: `Threat-intelligence lookup.` },
+        { code: String.raw`score = min(100, sum(_WEIGHTS[s["severity"]] for s in signals))`, note: `Sums all signal weights and caps the score at 100.` },
+        { code: String.raw`level = ("high" if score >= _HIGH_THRESHOLD
+         else "medium" if score >= _MEDIUM_THRESHOLD
+         else "low")`, note: `Classifies the score using the thresholds.` },
+        { code: String.raw`signals.sort(key=lambda s: {"high": 0, "medium": 1, "low": 2}[s["severity"]])`, note: `Sorts signals high to low.` },
+        { code: String.raw`return {"ok": True, "url": {...}, "score": score,
+        "level": level, "signals": signals, "checks": checks,
+        "dns": dns_info, "http": http_info, "virustotal": vt_info}`, note: `Returns the JSON-serializable result.` }
+      ],
+      1: [
+        { code: String.raw`value = str(raw or "").strip()`, note: `Normalizes to a trimmed string.` },
+        { code: String.raw`if not value:
+    raise ScanError("Enter a domain or URL to scan.")`, note: `Rejects empty input.` },
+        { code: String.raw`if len(value) > 2048:
+    raise ScanError("That URL is too long to scan.")`, note: `Caps the URL length.` },
+        { code: String.raw`if re.search(r"\s", value):
+    raise ScanError("URLs cannot contain spaces.")`, note: `Rejects whitespace.` },
+        { code: String.raw`explicit_scheme = bool(re.match(r"^[a-z][a-z0-9+.-]*://", candidate, re.I))`, note: `Detects whether a scheme was provided.` },
+        { code: String.raw`if not explicit_scheme and re.match(r"^[a-z][a-z0-9+.-]*:", candidate, re.I):
+    raise ScanError("Only http and https URLs can be scanned.")`, note: `Rejects schemes like ftp: or file:.` },
+        { code: String.raw`if not explicit_scheme:
+    candidate = "https://" + candidate`, note: `Defaults bare domains to HTTPS.` },
+        { code: String.raw`parts = urlsplit(candidate)`, note: `Parses the URL into components.` },
+        { code: String.raw`scheme = (parts.scheme or "").lower()
+if scheme not in ("http", "https") or not parts.hostname:
+    raise ScanError("Enter a valid domain or URL.")`, note: `Allows only http/https with a hostname.` },
+        { code: String.raw`host = parts.hostname.lower()`, note: `Normalizes the host case.` },
+        { code: String.raw`if not _host_is_public(host):
+    raise ScanError("Only public internet addresses can be scanned.")`, note: `Blocks private / SSRF targets.` },
+        { code: String.raw`normalized = urlunsplit(
+    (scheme, parts.netloc, parts.path or "/", parts.query, ""))`, note: `Builds a stable URL without the fragment.` },
+        { code: String.raw`return {"raw": value, "normalized": normalized, ...}`, note: `Returns the structured parts for later checks.` }
+      ],
+      2: [
+        { code: String.raw`ip = _parse_ip(value)
+if ip is None:
+    return False`, note: `Non-IP values are not public IPs.` },
+        { code: String.raw`return bool(ip.is_global and not ip.is_private
+            and not ip.is_loopback and not ip.is_link_local
+            and not ip.is_multicast and not ip.is_reserved)`, note: `Only globally routable addresses pass.` },
+        { code: String.raw`host = (host or "").strip("[]").lower()`, note: `Normalizes the host.` },
+        { code: String.raw`if not host or host == "localhost" or host.endswith(
+        (".localhost", ".local", ".internal", ".home", ".lan")):
+    return False`, note: `Rejects local and internal names.` },
+        { code: String.raw`if _parse_ip(host) is not None:
+    return _is_public_ip(host)`, note: `Checks raw IPs directly.` },
+        { code: String.raw`try:
+    infos = socket.getaddrinfo(host, None)
+except socket.gaierror:
+    return True  # let DNS report the failure`, note: `Unresolvable hosts are allowed through so DNS can flag them.` },
+        { code: String.raw`return all(_is_public_ip(info[4][0]) for info in infos)`, note: `Every resolved address must be public.` }
+      ],
+      3: [
+        { code: String.raw`if _parse_ip(host) is not None:
+    return {"subdomain": "", "domain": host, "suffix": "",
+            "registered_domain": host, "is_ip": True}`, note: `Raw IPs skip extraction and are marked as IPs.` },
+        { code: String.raw`ext = _extractor(host)   # tldextract`, note: `tldextract splits subdomain / domain / suffix.` },
+        { code: String.raw`registered = (f"{ext.domain}.{ext.suffix}"
+              if ext.domain and ext.suffix else host)`, note: `Builds the registrable domain.` },
+        { code: String.raw`return {"subdomain": ext.subdomain, "domain": ext.domain,
+        "suffix": ext.suffix, "registered_domain": registered,
+        "is_ip": False}`, note: `Returns all the parts used by the heuristics.` }
+      ],
+      4: [
+        { code: String.raw`def add(severity, title, detail):
+    if title in seen: return
+    seen.add(title)
+    signals.append({"severity": severity, "title": title, "detail": detail})`, note: `Deduplicating signal collector.` },
+        { code: String.raw`normalized_host = _deleet(host.removeprefix("www."))`, note: `Normalizes leetspeak and drops the www prefix.` },
+        { code: String.raw`normalized_path = _deleet(f"{parsed['path']}?{parsed['query']}".lower())`, note: `Normalizes the path and query too.` },
+        { code: String.raw`for brand, official in _BRAND_DOMAINS.items():
+    if brand not in normalized_host: continue`, note: `Only checks brands that appear in the host.` },
+        { code: String.raw`if _is_official_host(host, official): continue`, note: `Skips the brand's real domains.` },
+        { code: String.raw`labels = host.removeprefix("www.").replace(".", "-").split("-")
+token = next((p for p in labels if p and brand in _deleet(p)), None)`, note: `Finds the host label that contains the brand.` },
+        { code: String.raw`add("high", "Lookalike brand token", ...)`, note: `Flags a lookalike brand as high risk.` },
+        { code: String.raw`keyword_hits = [w for w in _KEYWORDS
+                if w in normalized_host or w in normalized_path]`, note: `Finds credential-related words in host and path.` },
+        { code: String.raw`if keyword_hits:
+    add("medium", "Credential keyword cluster", ...)`, note: `Flags keyword clusters as medium risk.` }
+      ],
+      5: [
+        { code: String.raw`result = {"resolved": False, "a": [], "aaaa": [], "cname": [],
+          "ns": [], "mx": [], "txt_count": 0, "error": None}`, note: `Initializes the result structure.` },
+        { code: String.raw`if _parse_ip(host) is not None:
+    result["resolved"] = True
+    result["a" if ":" not in host else "aaaa"] = [host]
+    return result`, note: `IPs are trivially resolved.` },
+        { code: String.raw`resolver = dns.resolver.Resolver()
+resolver.lifetime = 4
+resolver.timeout = 4`, note: `Sets short timeouts so the scan stays fast.` },
+        { code: String.raw`def query(rtype):
+    try:
+        answers = resolver.resolve(host, rtype)
+    except (NoAnswer, NXDOMAIN, NoNameservers, Timeout):
+        return []`, note: `Runs one record-type query; failures become empty lists.` },
+        { code: String.raw`return [a.to_text().rstrip(".") for a in answers]`, note: `Converts answers to clean strings.` },
+        { code: String.raw`result["a"] = query("A")
+result["aaaa"] = query("AAAA")
+result["cname"] = query("CNAME")
+result["ns"] = query("NS")
+result["mx"] = query("MX")
+result["txt_count"] = len(query("TXT"))`, note: `Queries each record type.` },
+        { code: String.raw`result["resolved"] = bool(result["a"] or result["aaaa"] or result["cname"])`, note: `Resolved when any address or alias exists.` },
+        { code: String.raw`if not result["resolved"]:
+    result["error"] = "No address records were found for this domain."`, note: `Sets an error message when unresolved.` }
+      ],
+      6: [
+        { code: String.raw`result = {"reachable": False, "status": None,
+          "final_url": parsed["normalized"], "redirects": [], ...}`, note: `Initializes the probe result.` },
+        { code: String.raw`session = requests.Session()
+session.headers.update({"User-Agent": _USER_AGENT})`, note: `Creates a session with a User-Agent header.` },
+        { code: String.raw`current = parsed["normalized"]`, note: `Starts at the normalized URL.` },
+        { code: String.raw`for _ in range(_MAX_REDIRECTS + 1):`, note: `Walks up to 6 redirects.` },
+        { code: String.raw`host = (urlsplit(current).hostname or "").lower()
+if not _host_is_public(host):
+    result["error"] = "Redirected to a private address."
+    break`, note: `Re-checks SSRF safety at every hop.` },
+        { code: String.raw`response = session.get(current, timeout=_HTTP_TIMEOUT,
+                           allow_redirects=False, stream=True)`, note: `Fetches without auto-following redirects.` },
+        { code: String.raw`result.update(status=response.status_code, reachable=True,
+              server=response.headers.get("Server"),
+              final_url=current)`, note: `Records response metadata.` },
+        { code: String.raw`if response.is_redirect:
+    target = urljoin(current, response.headers["Location"])
+    result["redirects"].append({...})
+    current = target
+    continue`, note: `Records the hop and continues to the next URL.` },
+        { code: String.raw`body = _read_body(response)
+if body and _PASSWORD_FIELD.search(body.decode("utf-8", "ignore")):
+    result["has_password_field"] = True`, note: `Reads the body and checks for a password field.` },
+        { code: String.raw`except requests.RequestException as exc:
+    result["error"] = f"{exc.__class__.__name__}: {exc}"
+finally:
+    session.close()`, note: `Captures network errors and always closes the session.` }
+      ],
+      7: [
+        { code: String.raw`api_key = os.getenv("VIRUSTOTAL_API_KEY")`, note: `Reads the API key from the environment.` },
+        { code: String.raw`result = {"configured": bool(api_key), "available": False, ...}`, note: `Initializes the result.` },
+        { code: String.raw`if not api_key:
+    result["error"] = "VIRUSTOTAL_API_KEY is not configured."
+    return result`, note: `Skips cleanly when not configured.` },
+        { code: String.raw`headers = {"x-apikey": api_key}
+domain = domain_info["registered_domain"] or host`, note: `Builds auth headers and picks the lookup domain.` },
+        { code: String.raw`if not domain_info["is_ip"]:`, note: `URL/domain path for normal hosts.` },
+        { code: String.raw`url_id = base64.urlsafe_b64encode(
+    normalized.encode("utf-8")).decode().rstrip("=")`, note: `Encodes the URL id the way VirusTotal expects.` },
+        { code: String.raw`targets = [
+    ("url", f".../urls/{url_id}"),
+    ("domain", f".../domains/{domain}"),
+]`, note: `Tries the URL report first, then the domain report.` },
+        { code: String.raw`else:
+    targets = [("ip", f".../ip_addresses/{host}")]`, note: `IP hosts use the IP endpoint.` },
+        { code: String.raw`for kind, endpoint in targets:
+    response = requests.get(endpoint, headers=headers, timeout=_VT_TIMEOUT)`, note: `Queries each target in order.` },
+        { code: String.raw`if response.status_code == 200:
+    attrs = response.json()["data"]["attributes"]
+    result.update(_vt_stats(attrs))
+    result["available"] = True
+    return result`, note: `Success: map the stats and return.` },
+        { code: String.raw`if response.status_code in (401, 403):
+    result["error"] = "VirusTotal rejected the API key."
+    return result
+if response.status_code == 429:
+    result["error"] = "VirusTotal rate limit reached."
+    return result`, note: `Bad key or rate limit is reported without failing the scan.` },
+        { code: String.raw`result["error"] = "No VirusTotal report exists for this target yet."`, note: `Fallback when nothing was found.` }
+      ],
+      8: [
+        { code: String.raw`_WEIGHTS = {"high": 36, "medium": 18, "low": 9}`, note: `Each severity contributes a fixed weight.` },
+        { code: String.raw`_HIGH_THRESHOLD = 55
+_MEDIUM_THRESHOLD = 25`, note: `Classification cutoffs.` },
+        { code: String.raw`score = min(100, sum(_WEIGHTS[s["severity"]] for s in signals))`, note: `Sums all weights and caps at 100.` },
+        { code: String.raw`if score >= _HIGH_THRESHOLD:
+    level = "high"
+elif score >= _MEDIUM_THRESHOLD:
+    level = "medium"
+else:
+    level = "low"`, note: `Maps the score to a risk level.` }
+      ]
+    },
+
+    assessment_store: {
+      0: [
+        { code: String.raw`assessment_id = str(uuid.uuid4())`, note: `Generates a unique id.` },
+        { code: String.raw`url_info = result.get("url") or {}`, note: `Reads the nested URL info.` },
+        { code: String.raw`payload = { "id": assessment_id, "user_id": str(user_id), ... }`, note: `Starts building the row.` },
+        { code: String.raw`"url": ..., "normalized_url": ..., "registered_domain": ..., "host": ...`, note: `Flattens URL fields into columns.` },
+        { code: String.raw`"score": ..., "level": ..., "risk_count": ...`, note: `Stores the scoring summary.` },
+        { code: String.raw`"signals": ..., "checks": ..., "dns": ..., "http": ..., "virustotal": ...`, note: `Stores the detailed findings as JSON.` },
+        { code: String.raw`"created_at": datetime.now(timezone.utc).isoformat(),`, note: `Timestamps the row.` },
+        { code: String.raw`_client(client).table("assessments").insert(payload).execute()`, note: `Inserts the row into Supabase.` },
+        { code: String.raw`except Exception as exc:
+    raise AssessmentStoreError(_friendly_error(exc)) from exc`, note: `Wraps database errors in a friendly exception.` },
+        { code: String.raw`return assessment_id`, note: `Returns the id for the export link.` }
+      ],
+      1: [
+        { code: String.raw`return client or supabase`, note: `Prefers the session client, otherwise the shared client.` }
+      ],
+      2: [
+        { code: String.raw`text = str(exc)`, note: `Reads the raw error text.` },
+        { code: String.raw`if "Could not find the table" in text or "PGRST205" in text:
+    return "Assessment storage is not set up. Apply the migration."`, note: `Detects a missing migration.` },
+        { code: String.raw`if "permission denied" in text.lower() or "42501" in text:
+    return "You do not have permission to access assessment storage."`, note: `Detects RLS / permission problems.` },
+        { code: String.raw`if "JWT" in text or "401" in text:
+    return "Your session expired. Sign in again."`, note: `Detects an expired session.` },
+        { code: String.raw`return "Assessment storage is unavailable right now."`, note: `Generic fallback message.` }
+      ],
+      3: [
+        { code: String.raw`data = dict(row)`, note: `Copies the row so it can be reshaped.` },
+        { code: String.raw`for field in ("signals", "checks"):
+    data[field] = _as_json(data.get(field), [])`, note: `Parses list-valued JSON columns.` },
+        { code: String.raw`for field in ("dns", "http", "virustotal"):
+    data[field] = _as_json(data.get(field), {})`, note: `Parses object-valued JSON columns.` },
+        { code: String.raw`raw_url = data.get("url") or ""
+host = data.get("host") or ""`, note: `Reads the scalar URL fields.` },
+        { code: String.raw`data["url"] = {
+    "normalized": data.get("normalized_url") or raw_url,
+    "host": host,
+    "registered_domain": data.get("registered_domain") or "",
+}`, note: `Rebuilds the nested URL object used by the UI.` },
+        { code: String.raw`data["assessment_id"] = str(data["id"]) if data.get("id") else None`, note: `Adds the id expected by the templates.` }
+      ],
+      4: [
+        { code: String.raw`query = _client(client).table("assessments").select("*")`, note: `Starts a select query.` },
+        { code: String.raw`if not include_all:
+    query = query.eq("user_id", str(user_id))`, note: `Scopes to the current user unless admin.` },
+        { code: String.raw`if level in ("high", "medium", "low"):
+    query = query.eq("level", level)`, note: `Applies the level filter.` },
+        { code: String.raw`if search:
+    pattern = f"%{search}%"
+    query = query.or_(f"url.ilike.{pattern},normalized_url.ilike.{pattern}")`, note: `Applies a sanitized search across URL fields.` },
+        { code: String.raw`query = query.order("created_at", desc=True).limit(min(limit, 500))`, note: `Newest first, capped at 500 rows.` },
+        { code: String.raw`return [_row_to_assessment(r) for r in query.execute().data or []]`, note: `Converts rows into API objects.` }
+      ],
+      5: [
+        { code: String.raw`rows = list_assessments(user_id, include_all=include_all,
+                        limit=500, client=client)`, note: `Loads up to 500 rows.` },
+        { code: String.raw`counts = {"high": 0, "medium": 0, "low": 0}
+scores, domains, signal_counts = [], set(), {}`, note: `Initializes the accumulators.` },
+        { code: String.raw`for row in rows:
+    counts[row.get("level", "low")] += 1
+    scores.append(int(row.get("score") or 0))`, note: `Counts levels and collects scores.` },
+        { code: String.raw`if row.get("registered_domain"):
+    domains.add(row["registered_domain"])`, note: `Tracks unique registered domains.` },
+        { code: String.raw`for signal in row.get("signals") or []:
+    title = signal.get("title", "Unknown")
+    signal_counts[title] = signal_counts.get(title, 0) + 1`, note: `Tallies signal titles across scans.` },
+        { code: String.raw`return {"total": len(rows), "counts": counts, ...}`, note: `Returns the aggregated stats.` }
+      ]
+    },
+
+    dns: {
+      0: [
+        { code: String.raw`result["a"] = query("A")
+result["aaaa"] = query("AAAA")`, note: `IPv4 and IPv6 address records.` },
+        { code: String.raw`result["cname"] = query("CNAME")
+result["ns"] = query("NS")
+result["mx"] = query("MX")`, note: `Aliases, nameservers and mail routing.` },
+        { code: String.raw`result["txt_count"] = len(query("TXT"))`, note: `Counts TXT records.` },
+        { code: String.raw`result["resolved"] = bool(result["a"] or result["aaaa"] or result["cname"])`, note: `Resolved when any address or alias exists.` }
+      ],
+      1: [
+        { code: String.raw`try:
+    answers = resolver.resolve(host, rtype)`, note: `Attempts the DNS query.` },
+        { code: String.raw`except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN,
+        dns.resolver.NoNameservers, dns.exception.Timeout):
+    return []`, note: `A failure becomes an empty list instead of an error.` },
+        { code: String.raw`return [a.to_text().rstrip(".") for a in answers]`, note: `Normalizes the answer strings.` }
+      ]
+    },
+
+    http: {
+      0: [
+        { code: String.raw`for _ in range(_MAX_REDIRECTS + 1):`, note: `Bounded redirect walk.` },
+        { code: String.raw`host = (urlsplit(current).hostname or "").lower()
+if not _host_is_public(host):
+    result["error"] = "Redirected to a private address."
+    break`, note: `SSRF check on every hop.` },
+        { code: String.raw`response = session.get(current, timeout=_HTTP_TIMEOUT,
+                           allow_redirects=False, stream=True)`, note: `Manual redirect handling.` },
+        { code: String.raw`result.update(status=response.status_code, reachable=True, ...)`, note: `Records the response metadata.` },
+        { code: String.raw`if response.is_redirect:
+    target = urljoin(current, response.headers["Location"])`, note: `Resolves the next location.` },
+        { code: String.raw`result["redirects"].append({...})
+    current = target
+    continue`, note: `Records the hop and loops.` }
+      ],
+      1: [
+        { code: String.raw`content_type = response.headers.get("Content-Type", "").lower()
+if "html" not in content_type and "text" not in content_type:
+    return b""`, note: `Only reads HTML/text bodies.` },
+        { code: String.raw`for chunk in response.iter_content(8192):
+    data.extend(chunk)`, note: `Streams the body in chunks.` },
+        { code: String.raw`if len(data) >= _MAX_BODY_BYTES:
+    break`, note: `Stops at the 200 KB cap.` },
+        { code: String.raw`if body and _PASSWORD_FIELD.search(body.decode("utf-8", "ignore")):
+    result["has_password_field"] = True`, note: `Detects a password input.` }
+      ]
+    },
+
+    vt: {
+      0: [
+        { code: String.raw`domain = domain_info["registered_domain"] or host`, note: `Chooses the lookup domain.` },
+        { code: String.raw`if not domain_info["is_ip"]:`, note: `Normal hosts use the URL and domain reports.` },
+        { code: String.raw`url_id = base64.urlsafe_b64encode(
+    normalized.encode("utf-8")).decode().rstrip("=")`, note: `Encodes the URL id.` },
+        { code: String.raw`targets = [
+    ("url", f".../urls/{url_id}"),
+    ("domain", f".../domains/{domain}"),
+]`, note: `URL first, then domain.` },
+        { code: String.raw`else:
+    targets = [("ip", f".../ip_addresses/{host}")]`, note: `IPs use the IP endpoint.` }
+      ],
+      1: [
+        { code: String.raw`stats = attributes.get("last_analysis_stats") or {}
+categories = attributes.get("categories") or {}`, note: `Reads the vendor stats and categories.` },
+        { code: String.raw`return {
+    "malicious": int(stats.get("malicious", 0) or 0),
+    "suspicious": int(stats.get("suspicious", 0) or 0),
+    ...
+}`, note: `Normalizes the counts and metadata.` }
+      ],
+      2: [
+        { code: String.raw`if response.status_code == 200:
+    ...
+    return result`, note: `Success path.` },
+        { code: String.raw`if response.status_code in (401, 403):
+    result["error"] = "VirusTotal rejected the API key."
+    return result`, note: `Rejected key.` },
+        { code: String.raw`if response.status_code == 429:
+    result["error"] = "VirusTotal rate limit reached."
+    return result`, note: `Rate limit reached.` }
+      ]
+    },
+
+    supabase: {
+      0: [
+        { code: String.raw`create table if not exists public.assessments (`, note: `Creates the table if needed.` },
+        { code: String.raw`id uuid primary key default gen_random_uuid(),
+user_id uuid not null default auth.uid() references auth.users (id)`, note: `Primary key and owner foreign key.` },
+        { code: String.raw`url text not null, normalized_url text,
+registered_domain text, host text,`, note: `URL columns.` },
+        { code: String.raw`score integer not null default 0,
+level text not null default 'low',
+risk_count integer not null default 0,`, note: `Scoring summary columns.` },
+        { code: String.raw`signals jsonb ..., checks jsonb ...,
+dns jsonb ..., http jsonb ..., virustotal jsonb ...,`, note: `Detailed findings stored as JSON.` },
+        { code: String.raw`created_at timestamptz not null default now(),
+constraint assessments_score_check check (score between 0 and 100)`, note: `Timestamp and validation constraints.` }
+      ],
+      1: [
+        { code: String.raw`alter table public.assessments enable row level security;`, note: `Turns on RLS.` },
+        { code: String.raw`create policy "assessments_select_own_or_admin"
+on public.assessments for select to authenticated
+using (auth.uid() = user_id or public.is_admin());`, note: `Owners or admins can read.` },
+        { code: String.raw`create policy "assessments_insert_own_or_admin"
+on public.assessments for insert to authenticated
+with check (auth.uid() = user_id or public.is_admin());`, note: `Owners or admins can insert.` }
+      ],
+      2: [
+        { code: String.raw`rows = list_assessments(user_id, include_all=include_all,
+                        limit=500, client=client)`, note: `Loads assessments.` },
+        { code: String.raw`counts = {"high": 0, "medium": 0, "low": 0}
+for row in rows:
+    counts[row.get("level", "low")] += 1`, note: `Aggregates levels.` },
+        { code: String.raw`return {"total": len(rows), "counts": counts, ...}`, note: `Feeds the dashboard, insights and PDFs.` }
+      ]
+    }
+  };
+
+  /* ============================================================
+     BUILD MAP
+     ============================================================ */
+  const NS = "http://www.w3.org/2000/svg";
+  const grid = document.getElementById("map-grid");
+  const canvas = document.getElementById("map-canvas");
+  const svg = document.getElementById("connectors");
+  const edgeLayer = document.getElementById("edge-layer");
+  const detailBody = document.getElementById("detail-body");
+  const detailPanel = document.getElementById("detail");
+
+  const nodeEls = new Map();
+  Object.keys(NODES).forEach((id) => {
+    const node = NODES[id];
+    const pos = POS[id];
+    const kind = KIND[node.kind];
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "map-node";
+    btn.dataset.node = id;
+    btn.style.gridColumn = String(pos.col);
+    btn.style.gridRow = String(pos.row);
+    btn.setAttribute("aria-label", node.title + " — click to inspect");
+
+    const top = document.createElement("span");
+    top.className = "flex items-center gap-2";
+    const dot = document.createElement("span");
+    dot.className = "kind-dot";
+    dot.style.background = kind.color;
+    const title = document.createElement("span");
+    title.className = "n-title";
+    title.textContent = node.title;
+    top.append(dot, title);
+
+    const path = document.createElement("span");
+    path.className = "n-path";
+    path.textContent = node.path;
+    path.title = node.path;
+
+    const meta = document.createElement("span");
+    meta.className = "n-meta";
+    const kindLabel = document.createElement("span");
+    kindLabel.textContent = kind.label;
+    const count = document.createElement("span");
+    count.textContent = node.functions.length + " fn";
+    meta.append(kindLabel, count);
+
+    btn.append(top, path, meta);
+    btn.addEventListener("click", () => selectNode(id));
+    grid.appendChild(btn);
+    nodeEls.set(id, btn);
+  });
+
+  /* ============================================================
+     BUILD EDGES
+     ============================================================ */
+  const edgeObjs = EDGES.map((edge) => {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("class", "edge" + (edge.dashed ? " dashed" : ""));
+    path.setAttribute("marker-end", "url(#arrow)");
+
+    const text = document.createElementNS(NS, "text");
+    text.setAttribute("class", "edge-label");
+    text.setAttribute("text-anchor", "middle");
+    text.textContent = edge.label;
+
+    edgeLayer.append(path, text);
+    return { edge, path, text };
+  });
+
+  function cubicAt(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+  }
+
+  function computePath(a, b) {
+    const acx = a.left + a.width / 2, acy = a.top + a.height / 2;
+    const bcx = b.left + b.width / 2, bcy = b.top + b.height / 2;
+    const dx = bcx - acx, dy = bcy - acy;
+
+    let x1, y1, x2, y2;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (dx >= 0) { x1 = a.left + a.width; y1 = acy; x2 = b.left; y2 = bcy; }
+      else { x1 = a.left; y1 = acy; x2 = b.left + b.width; y2 = bcy; }
+    } else {
+      if (dy >= 0) { x1 = acx; y1 = a.top + a.height; x2 = bcx; y2 = b.top; }
+      else { x1 = acx; y1 = a.top; x2 = bcx; y2 = b.top + b.height; }
+    }
+
+    const horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
+    const span = horiz ? Math.abs(x2 - x1) : Math.abs(y2 - y1);
+    const off = Math.max(30, Math.min(90, span * 0.5));
+
+    let c1x, c1y, c2x, c2y;
+    if (horiz) {
+      const s = x2 > x1 ? 1 : -1;
+      c1x = x1 + s * off; c1y = y1;
+      c2x = x2 - s * off; c2y = y2;
+    } else {
+      const s = y2 > y1 ? 1 : -1;
+      c1x = x1; c1y = y1 + s * off;
+      c2x = x2; c2y = y2 - s * off;
+    }
+
+    const mid = {
+      x: cubicAt(x1, c1x, c2x, x2, 0.5),
+      y: cubicAt(y1, c1y, c2y, y2, 0.5)
+    };
+
+    return {
+      d: "M " + x1 + " " + y1 + " C " + c1x + " " + c1y + ", " + c2x + " " + c2y + ", " + x2 + " " + y2,
+      mid
+    };
+  }
+
+  function redraw() {
+    const cr = canvas.getBoundingClientRect();
+    if (!cr.width || !cr.height) return;
+
+    svg.setAttribute("viewBox", "0 0 " + cr.width + " " + cr.height);
+
+    const rects = {};
+    nodeEls.forEach((el, id) => {
+      const r = el.getBoundingClientRect();
+      rects[id] = {
+        left: r.left - cr.left,
+        top: r.top - cr.top,
+        width: r.width,
+        height: r.height
+      };
+    });
+
+    edgeObjs.forEach((o) => {
+      const a = rects[o.edge.from];
+      const b = rects[o.edge.to];
+      if (!a || !b) return;
+      const geo = computePath(a, b);
+      o.path.setAttribute("d", geo.d);
+      o.text.setAttribute("x", geo.mid.x);
+      o.text.setAttribute("y", geo.mid.y - 6);
+    });
+  }
+
+  /* ============================================================
+     SELECTION + DETAIL PANEL
+     ============================================================ */
+  let selected = null;
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function applyEdgeState() {
+    edgeObjs.forEach((o) => {
+      const active = selected && (o.edge.from === selected || o.edge.to === selected);
+      const dim = selected && !active;
+      o.path.classList.toggle("active", !!active);
+      o.path.classList.toggle("dim", !!dim);
+      o.path.setAttribute("marker-end", active ? "url(#arrow-active)" : "url(#arrow)");
+      o.text.classList.toggle("active", !!active);
+      o.text.classList.toggle("dim", !!dim);
+    });
+  }
+
+  function connectionRow(edge, dir) {
+    const other = dir === "out" ? edge.to : edge.from;
+    const arrow = dir === "out" ? "→" : "←";
+    const otherNode = NODES[other];
+    return (
+      '<button class="conn" data-goto="' + other + '">' +
+        '<span class="arrow">' + arrow + "</span>" +
+        "<span>" + escapeHtml(otherNode.title) + "</span>" +
+        '<span class="label">' + escapeHtml(edge.label) + "</span>" +
+      "</button>"
+    );
+  }
+
+  function renderDetail(id) {
+    const node = NODES[id];
+    const kind = KIND[node.kind];
+    const incoming = EDGES.filter((e) => e.to === id);
+    const outgoing = EDGES.filter((e) => e.from === id);
+
+    const header =
+      '<div class="flex items-center gap-2">' +
+        '<span class="kind-dot" style="background:' + kind.color + '"></span>' +
+        '<span class="text-[0.62rem] font-bold tracking-[0.14em] uppercase" style="color:' + kind.color + '">' +
+          kind.label +
+        "</span>" +
+      "</div>" +
+      '<h2 class="mt-2 text-lg font-bold tracking-tight text-slate-100">' + escapeHtml(node.title) + "</h2>" +
+      '<p class="mt-0.5 break-all font-mono text-[0.68rem] text-slate-500">' + escapeHtml(node.path) + "</p>" +
+      '<p class="mt-3 text-[0.82rem] leading-relaxed text-slate-300">' + node.summary + "</p>";
+
+    let connections = "";
+    if (incoming.length || outgoing.length) {
+      connections += '<div class="mt-5">';
+      connections += '<p class="section-label mb-2">Connections</p>';
+      connections += '<div class="space-y-1.5">';
+      incoming.forEach((e) => { connections += connectionRow(e, "in"); });
+      outgoing.forEach((e) => { connections += connectionRow(e, "out"); });
+      connections += "</div></div>";
+    }
+
+    let fns = "";
+    fns += '<div class="mt-5">';
+    fns += '<div class="mb-2 flex items-center justify-between gap-2">';
+    fns += '<p class="section-label">Connecting functions</p>';
+    fns += '<span class="font-mono text-[0.62rem] text-slate-500">' + node.functions.length + " total</span>";
+    fns += "</div>";
+    fns += '<div class="space-y-2.5">';
+
+    node.functions.forEach((fn, i) => {
+      const steps = CODE_NOTES[id] && CODE_NOTES[id][i];
+
+      fns += '<div class="fn">';
+      fns += '<div class="flex items-baseline justify-between gap-2">';
+      fns += '<span class="fn-name">' + escapeHtml(fn.name) + "</span>";
+      fns += '<span class="fn-lines">' + escapeHtml(fn.lines || "") + "</span>";
+      fns += "</div>";
+      fns += '<p class="fn-explain">' + fn.explain + "</p>";
+
+      if (steps && steps.length) {
+        fns += '<details class="walk">';
+        fns += "<summary>View code walkthrough " +
+               '<span class="walk-count">' + steps.length + " steps</span></summary>";
+        fns += '<div class="steps">';
+        steps.forEach((step, si) => {
+          fns += '<div class="step">';
+          fns += '<pre><code data-step="' + i + "-" + si + '"></code></pre>';
+          fns += '<p class="step-note"><span class="step-num">' + (si + 1) +
+                 "</span><span>" + step.note + "</span></p>";
+          fns += "</div>";
+        });
+        fns += "</div>";
+        fns += "</details>";
+      } else if (fn.code) {
+        fns += "<details>";
+        fns += "<summary>View code</summary>";
+        fns += '<pre><code data-fn="' + i + '"></code></pre>';
+        fns += "</details>";
+      }
+      fns += "</div>";
+    });
+
+    fns += "</div></div>";
+
+    detailBody.innerHTML = header + connections + fns;
+
+    detailBody.querySelectorAll("[data-step]").forEach((codeEl) => {
+      const parts = codeEl.dataset.step.split("-").map(Number);
+      const steps = CODE_NOTES[id] && CODE_NOTES[id][parts[0]];
+      const step = steps && steps[parts[1]];
+      if (step) codeEl.textContent = step.code;
+    });
+
+    detailBody.querySelectorAll("[data-fn]").forEach((codeEl) => {
+      const fn = node.functions[Number(codeEl.dataset.fn)];
+      if (fn && fn.code) codeEl.textContent = fn.code;
+    });
+  }
+
+  function selectNode(id) {
+    selected = id;
+    nodeEls.forEach((el, nodeId) => {
+      el.classList.toggle("selected", nodeId === id);
+    });
+    renderDetail(id);
+    applyEdgeState();
+  }
+
+  detailBody.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-goto]");
+    if (!btn) return;
+    selectNode(btn.dataset.goto);
+    if (window.innerWidth < 1024) {
+      detailPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
+  /* ============================================================
+     RESIZABLE SPLIT (map ↔ sidebar)
+     ============================================================ */
+  const split = document.getElementById("split");
+  const resizer = document.getElementById("resizer");
+  const SIDE_KEY = "decepti-side-w";
+  const MIN_SIDE = 300;
+  const MIN_MAP = 340;
+
+  function sideWidth() {
+    return detailPanel.getBoundingClientRect().width;
+  }
+
+  function clampSide(width) {
+    const total = split.getBoundingClientRect().width;
+    const maxSide = Math.max(MIN_SIDE, Math.min(total * 0.7, total - MIN_MAP - 12));
+    return Math.min(Math.max(width, MIN_SIDE), maxSide);
+  }
+
+  function setSideWidth(width, persist) {
+    const clamped = clampSide(width);
+    split.style.setProperty("--side-w", clamped + "px");
+    resizer.setAttribute("aria-valuenow", String(Math.round(clamped)));
+    if (persist) {
+      try { localStorage.setItem(SIDE_KEY, String(Math.round(clamped))); } catch (e) {}
+    }
+    requestAnimationFrame(redraw);
+  }
+
+  let dragActive = false;
+  let dragStartX = 0;
+  let dragStartWidth = 0;
+
+  resizer.addEventListener("pointerdown", (event) => {
+    if (window.innerWidth < 1024) return;
+    dragActive = true;
+    dragStartX = event.clientX;
+    dragStartWidth = sideWidth();
+    resizer.classList.add("dragging");
+    resizer.setPointerCapture(event.pointerId);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+  });
+
+  resizer.addEventListener("pointermove", (event) => {
+    if (!dragActive) return;
+    const delta = event.clientX - dragStartX;
+    setSideWidth(dragStartWidth - delta, false);
+  });
+
+  function endDrag(event) {
+    if (!dragActive) return;
+    dragActive = false;
+    resizer.classList.remove("dragging");
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+    try { resizer.releasePointerCapture(event.pointerId); } catch (e) {}
+    setSideWidth(sideWidth(), true);
+  }
+
+  resizer.addEventListener("pointerup", endDrag);
+  resizer.addEventListener("pointercancel", endDrag);
+
+  resizer.addEventListener("keydown", (event) => {
+    if (window.innerWidth < 1024) return;
+    if (event.key === "ArrowLeft") {
+      setSideWidth(sideWidth() + 24, true);
+      event.preventDefault();
+    } else if (event.key === "ArrowRight") {
+      setSideWidth(sideWidth() - 24, true);
+      event.preventDefault();
+    }
+  });
+
+  resizer.addEventListener("dblclick", () => setSideWidth(430, true));
+
+  try {
+    const saved = Number(localStorage.getItem(SIDE_KEY));
+    if (saved && saved >= MIN_SIDE) {
+      requestAnimationFrame(() => setSideWidth(saved, false));
+    }
+  } catch (e) {}
+
+  window.addEventListener("resize", () => {
+    if (window.innerWidth >= 1024) setSideWidth(sideWidth(), false);
+  });
+
+  /* ============================================================
+     INIT + RESPONSIVE REDRAW
+     ============================================================ */
+  selectNode("scan_html");
+  requestAnimationFrame(redraw);
+  window.addEventListener("load", redraw);
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(redraw, 120);
+  });
+
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => redraw()).observe(grid);
+  }
+})();
+</script>
+</body>
+</html>
