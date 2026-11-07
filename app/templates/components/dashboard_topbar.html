@@ -39,12 +39,63 @@
             <span class="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-high shadow-[0_0_6px_rgba(255,95,126,0.9)]" aria-hidden="true"></span>
         </button>
 
-        <div class="flex items-center gap-2.5 border-l border-cyan/10 pl-2 sm:pl-3">
-            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-cyan/25 bg-azure/20 font-display text-[0.68rem] font-bold text-[#B9EEFF]">{{ user.initials }}</span>
-            <div class="hidden md:block">
-                <p class="max-w-[120px] truncate text-[0.78rem] font-semibold text-[#EAF5FF]">{{ user.name }}</p>
-                <p class="max-w-[140px] truncate text-[0.64rem] text-[#6F87A6]">{{ user.email }}</p>
+        <div class="relative border-l border-cyan/10 pl-2 sm:pl-3">
+            <button class="flex items-center gap-2.5 rounded-xl border border-transparent px-1.5 py-1.5 text-left transition-colors hover:border-cyan/15 hover:bg-azure/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" id="user-menu-toggle" type="button" aria-controls="user-menu" aria-expanded="false" aria-haspopup="menu">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-cyan/25 bg-azure/20 font-display text-[0.68rem] font-bold text-[#B9EEFF]">{{ user.initials }}</span>
+                <span class="hidden min-w-0 md:block">
+                    <span class="block whitespace-nowrap text-[0.78rem] font-semibold leading-tight text-[#EAF5FF]">{{ user.name }}</span>
+                    <span class="block truncate text-[0.64rem] leading-tight text-[#6F87A6]">{{ user.email }}</span>
+                </span>
+                <svg class="hidden h-4 w-4 shrink-0 text-[#6F87A6] md:block" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m5.5 8 4.5 4.5L14.5 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+
+            <div class="absolute right-0 top-full z-50 mt-2 hidden w-64 overflow-hidden rounded-xl border border-cyan/15 bg-[#040D1E]/[0.98] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl" id="user-menu" role="menu" aria-labelledby="user-menu-toggle">
+                <div class="border-b border-cyan/10 px-4 py-3">
+                    <p class="break-words text-[0.82rem] font-semibold leading-snug text-[#F4FAFF]">{{ user.name }}</p>
+                    <p class="mt-0.5 truncate text-[0.68rem] text-[#6F87A6]">{{ user.email }}</p>
+                    <span class="mt-2 inline-flex items-center rounded-full border border-cyan/15 bg-azure/10 px-2 py-0.5 text-[0.6rem] font-semibold tracking-[0.08em] text-[#8FE9FF] uppercase">{{ user.role_label }}</span>
+                </div>
+                <div class="p-1.5">
+                    <a class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.8rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('profile.edit') }}" role="menuitem">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="8" r="3.2" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M5.5 19c.7-3 3.2-4.6 6.5-4.6s5.8 1.6 6.5 4.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        </svg>
+                        Profile
+                    </a>
+                    <button class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[0.8rem] font-medium text-[#FFB3C2] transition-colors hover:bg-high/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="button" data-logout-open role="menuitem">
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Logout
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 </header>
+
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/80 p-4 backdrop-blur-sm" id="logout-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+    <button class="absolute inset-0 h-full w-full cursor-default" type="button" data-logout-close aria-label="Close sign out dialog"></button>
+    <div class="relative w-full max-w-sm rounded-2xl border border-cyan/15 bg-[#040D1E] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.95)]">
+        <div class="flex items-start gap-3">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-high/25 bg-high/10 text-high" aria-hidden="true">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                    <path d="M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4M14 8l4 4-4 4M18 12H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <div>
+                <h2 class="font-display text-[1.05rem] font-semibold text-[#F4FAFF]" id="logout-title">Sign out?</h2>
+                <p class="mt-1.5 text-[0.82rem] leading-[1.55] text-[#8FA9C6]">You’ll need to sign in again to access your workspace.</p>
+            </div>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+            <button class="rounded-lg border border-cyan/15 px-3.5 py-2 text-[0.8rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-logout-close>Cancel</button>
+            <form method="post" action="{{ url_for('auth.logout') }}">
+                <button class="rounded-lg border border-high/30 bg-high/15 px-3.5 py-2 text-[0.8rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/25 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Sign out</button>
+            </form>
+        </div>
+    </div>
+</div>

@@ -32,6 +32,7 @@ __all__ = [
     "get_pending_oauth",
     "register_account",
     "start_google_oauth",
+    "supabase_for_session",
 ]
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,8 @@ class AccountError(Exception):
 class AuthResult:
     profile: Profile
     email: str
+    access_token: str | None = None
+    refresh_token: str | None = None
 
 
 @dataclass(frozen=True)
@@ -60,6 +63,8 @@ class OAuthSignInResult:
     setup_token: str | None = None
     first_name: str = ""
     last_name: str = ""
+    access_token: str | None = None
+    refresh_token: str | None = None
 
 
 @dataclass(frozen=True)
@@ -120,6 +125,38 @@ def _session_client():
         flow_type="pkce",
     )
     return create_client(SUPABASE_URL, SUPABASE_KEY, options=options)
+
+
+def supabase_for_session(flask_session):
+    """Return a Supabase client authenticated with the Flask session tokens.
+
+    Refreshed tokens are written back to the Flask session. Returns ``None``
+    when the session has no usable Supabase credentials.
+    """
+    access_token = flask_session.get("access_token")
+    refresh_token = flask_session.get("refresh_token")
+
+    if not access_token or not refresh_token:
+        return None
+
+    client = _session_client()
+
+    try:
+        response = client.auth.set_session(access_token, refresh_token)
+    except Exception:
+        logger.warning("Could not restore the Supabase session", exc_info=True)
+        return None
+
+    refreshed = getattr(response, "session", None)
+    if refreshed is not None:
+        flask_session["access_token"] = refreshed.access_token
+        flask_session["refresh_token"] = refreshed.refresh_token
+        try:
+            client.postgrest.auth(refreshed.access_token)
+        except Exception:
+            pass
+
+    return client
 
 
 def _friendly_auth_error(exc: Exception) -> str:
@@ -266,7 +303,12 @@ def complete_google_oauth(flask_session, *, auth_code: str) -> OAuthSignInResult
             raise AccountError(
                 "This account has been archived. Contact an administrator."
             )
-        return OAuthSignInResult(profile=profile, email=email)
+        return OAuthSignInResult(
+            profile=profile,
+            email=email,
+            access_token=auth_session.access_token,
+            refresh_token=auth_session.refresh_token,
+        )
 
     # Google sign-up does not supply the address/contact fields required by
     # the profiles table, so collect them before creating the profile.
@@ -294,6 +336,8 @@ def complete_google_oauth(flask_session, *, auth_code: str) -> OAuthSignInResult
         setup_token=setup_token,
         first_name=first_name,
         last_name=last_name,
+        access_token=auth_session.access_token,
+        refresh_token=auth_session.refresh_token,
     )
 
 
@@ -388,7 +432,18 @@ def complete_profile_setup(
     with _pending_lock:
         _pending_oauth.pop(token, None)
 
-    return AuthResult(profile=profile, email=pending.email)
+    access_token = pending.access_token
+    refresh_token = pending.refresh_token
+    if refreshed is not None:
+        access_token = refreshed.access_token
+        refresh_token = refreshed.refresh_token
+
+    return AuthResult(
+        profile=profile,
+        email=pending.email,
+        access_token=access_token,
+        refresh_token=refresh_token,
+    )
 
 
 def register_account(
@@ -550,7 +605,11 @@ def authenticate_account(*, email: str, password: str) -> AuthResult:
             "This account has been archived. Contact an administrator."
         )
 
+    auth_session = getattr(response, "session", None)
+
     return AuthResult(
         profile=profile,
         email=getattr(auth_user, "email", None) or email,
+        access_token=getattr(auth_session, "access_token", None),
+        refresh_token=getattr(auth_session, "refresh_token", None),
     )

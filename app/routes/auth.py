@@ -19,6 +19,7 @@ from app.services.auth_service import (
     register_account,
     start_google_oauth,
 )
+from app.services.profile_service import session_user, validate_profile_fields
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -38,52 +39,6 @@ def _field(name):
     return (request.form.get(name) or "").strip()
 
 
-def _valid_contact(contact):
-    digits = re.sub(r"\D", "", contact)
-    return 7 <= len(digits) <= 15
-
-
-def _validate_profile_fields(
-    *,
-    first_name,
-    last_name,
-    contact,
-    region,
-    province,
-    city,
-    barangay,
-    street_address,
-):
-    if len(first_name) < 2:
-        return "Enter your first name."
-    if len(last_name) < 2:
-        return "Enter your last name."
-    if not _valid_contact(contact):
-        return "Enter a valid contact number."
-    if not region or not province or not city or not barangay:
-        return "Select your complete address."
-    if not street_address:
-        return "Enter your street address."
-    return None
-
-
-def _initials(profile):
-    first = (profile.first_name or "").strip()[:1]
-    last = (profile.last_name or "").strip()[:1]
-    return (first + last).upper() or "DS"
-
-
-def _session_user(profile, email):
-    return {
-        "id": profile.id,
-        "name": profile.full_name or email,
-        "email": email,
-        "initials": _initials(profile),
-        "role": profile.role,
-        "role_label": "Administrator" if profile.role == "admin" else "Analyst",
-    }
-
-
 def _render_login_error(message):
     return (
         render_template(
@@ -95,6 +50,13 @@ def _render_login_error(message):
         ),
         400,
     )
+
+
+def _store_auth_tokens(result):
+    if result.access_token:
+        session["access_token"] = result.access_token
+    if result.refresh_token:
+        session["refresh_token"] = result.refresh_token
 
 
 @auth_bp.route("/login", methods=["GET", "POST"])
@@ -118,7 +80,8 @@ def login():
                 error = str(exc)
             else:
                 session.clear()
-                session["user"] = _session_user(result.profile, result.email)
+                _store_auth_tokens(result)
+                session["user"] = session_user(result.profile, result.email)
                 session.permanent = bool(request.form.get("remember"))
                 return redirect(url_for(dashboard_endpoint(session["user"])))
 
@@ -150,7 +113,7 @@ def register():
         confirm_password = request.form.get("confirm_password") or ""
         accepted_terms = request.form.get("terms")
 
-        error = _validate_profile_fields(
+        error = validate_profile_fields(
             first_name=first_name,
             last_name=last_name,
             contact=contact,
@@ -237,7 +200,8 @@ def oauth_callback():
         return redirect(url_for("auth.complete_profile"))
 
     session.clear()
-    session["user"] = _session_user(result.profile, result.email)
+    _store_auth_tokens(result)
+    session["user"] = session_user(result.profile, result.email)
     session.permanent = True
     return redirect(url_for(dashboard_endpoint(session["user"])))
 
@@ -275,7 +239,7 @@ def complete_profile_submit():
     street_address = _field("street_address")
     accepted_terms = request.form.get("terms")
 
-    error = _validate_profile_fields(
+    error = validate_profile_fields(
         first_name=first_name,
         last_name=last_name,
         contact=contact,
@@ -319,12 +283,13 @@ def complete_profile_submit():
         )
 
     session.clear()
-    session["user"] = _session_user(result.profile, result.email)
+    _store_auth_tokens(result)
+    session["user"] = session_user(result.profile, result.email)
     session.permanent = True
     return redirect(url_for(dashboard_endpoint(session["user"])))
 
 
-@auth_bp.route("/logout")
+@auth_bp.route("/logout", methods=["GET", "POST"])
 def logout():
     session.clear()
     return redirect(url_for("auth.login"))

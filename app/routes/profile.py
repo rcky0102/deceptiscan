@@ -1,0 +1,119 @@
+"""Signed-in user's own profile page."""
+
+from flask import (
+    Blueprint,
+    current_app,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+from app.models import Profile, ProfileError
+from app.services.auth_service import supabase_for_session
+from app.services.profile_service import session_user, validate_profile_fields
+
+profile_bp = Blueprint("profile", __name__, url_prefix="/profile")
+
+
+def _current_profile():
+    user = session.get("user")
+    if not user:
+        return None, None, redirect(url_for("auth.login"))
+
+    client = supabase_for_session(session)
+    if client is None:
+        session.clear()
+        return None, None, redirect(url_for("auth.login"))
+
+    profile = Profile.get(user["id"], client=client)
+    if profile is None:
+        session.clear()
+        return None, None, redirect(url_for("auth.login"))
+
+    return client, profile, None
+
+
+@profile_bp.get("/")
+def edit():
+    client, profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    user = session_user(profile, session["user"].get("email", ""))
+    session["user"] = user
+
+    return render_template(
+        "profile/edit.html",
+        user=user,
+        profile=profile,
+        form={},
+        saved=request.args.get("saved") == "1",
+    )
+
+
+@profile_bp.post("/")
+def save():
+    client, profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    first_name = (request.form.get("first_name") or "").strip()
+    middle_name = (request.form.get("middle_name") or "").strip() or None
+    last_name = (request.form.get("last_name") or "").strip()
+    contact = (request.form.get("contact") or "").strip()
+    region = (request.form.get("region") or "").strip()
+    province = (request.form.get("province") or "").strip()
+    city = (request.form.get("city") or "").strip()
+    barangay = (request.form.get("barangay") or "").strip()
+    street_address = (request.form.get("street_address") or "").strip()
+
+    error = validate_profile_fields(
+        first_name=first_name,
+        last_name=last_name,
+        contact=contact,
+        region=region,
+        province=province,
+        city=city,
+        barangay=barangay,
+        street_address=street_address,
+    )
+
+    if error is None:
+        try:
+            profile = Profile.update(
+                profile.id,
+                client=client,
+                first_name=first_name,
+                middle_name=middle_name,
+                last_name=last_name,
+                contact=contact,
+                region=region,
+                province=province,
+                city=city,
+                barangay=barangay,
+                street_address=street_address,
+            )
+        except ProfileError as exc:
+            error = str(exc) or "Check your profile details and try again."
+        except Exception:
+            current_app.logger.exception(
+                "Could not update profile %s", profile.id
+            )
+            error = "Your profile could not be saved. Please try again."
+        else:
+            session["user"] = session_user(
+                profile, session["user"].get("email", "")
+            )
+            return redirect(url_for("profile.edit", saved=1))
+
+    user = session_user(profile, session["user"].get("email", ""))
+
+    return render_template(
+        "profile/edit.html",
+        user=user,
+        profile=profile,
+        form=request.form,
+        error=error,
+    )

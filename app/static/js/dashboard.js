@@ -75,6 +75,68 @@
         });
     };
 
+    const userMenuToggle = document.getElementById("user-menu-toggle");
+    const userMenu = document.getElementById("user-menu");
+    const logoutDialog = document.getElementById("logout-dialog");
+
+    const closeUserMenu = () => {
+        if (!userMenu || !userMenuToggle) return;
+        userMenu.classList.add("hidden");
+        userMenuToggle.setAttribute("aria-expanded", "false");
+    };
+
+    if (userMenu && userMenuToggle) {
+        userMenuToggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const open = userMenu.classList.contains("hidden");
+            userMenu.classList.toggle("hidden", !open);
+            userMenuToggle.setAttribute("aria-expanded", String(open));
+        });
+
+        document.addEventListener("click", (event) => {
+            if (
+                !userMenu.contains(event.target) &&
+                !userMenuToggle.contains(event.target)
+            ) {
+                closeUserMenu();
+            }
+        });
+    }
+
+    const closeLogoutDialog = () => {
+        if (!logoutDialog) return;
+        logoutDialog.classList.add("hidden");
+        logoutDialog.classList.remove("flex");
+        document.body.classList.remove("overflow-hidden");
+        if (userMenuToggle) userMenuToggle.focus();
+    };
+
+    const openLogoutDialog = () => {
+        if (!logoutDialog) return;
+        closeUserMenu();
+        logoutDialog.classList.remove("hidden");
+        logoutDialog.classList.add("flex");
+        document.body.classList.add("overflow-hidden");
+        const cancel = logoutDialog.querySelector("[data-logout-close]");
+        if (cancel) cancel.focus();
+    };
+
+    document.querySelectorAll("[data-logout-open]").forEach((button) => {
+        button.addEventListener("click", openLogoutDialog);
+    });
+
+    document.querySelectorAll("[data-logout-close]").forEach((element) => {
+        element.addEventListener("click", closeLogoutDialog);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        closeUserMenu();
+        if (logoutDialog && !logoutDialog.classList.contains("hidden")) {
+            closeLogoutDialog();
+        }
+    });
+
     bindFilter("assessment-search", "#assessment-rows tr[data-search]", "empty-row");
     bindFilter("user-search", "#user-rows tr[data-search]", "empty-user-row");
 })();

@@ -37,6 +37,8 @@
         barangays: form.dataset.barangaysUrl,
     };
 
+    const preserveAddress = form.dataset.preserveAddress === "true";
+
     let provinceRequest = 0;
     let cityRequest = 0;
     let barangayRequest = 0;
@@ -122,6 +124,12 @@
         hidden.value = "";
     }
 
+    function resetSelectVisual(select, placeholder, disabled) {
+        select.innerHTML = "";
+        addPlaceholder(select, placeholder);
+        select.disabled = Boolean(disabled);
+    }
+
     async function loadRegions(selectedRegion) {
         regionSelect.disabled = true;
         setStatus("");
@@ -129,10 +137,21 @@
         try {
             const regions = await getJson(urls.regions);
             fillSelect(regionSelect, regions, "Select region", selectedRegion);
-            syncHidden(regionSelect, regionName);
+            if (selectedRegion) {
+                syncHidden(regionSelect, regionName);
+            }
         } catch (error) {
             setStatus(error.message);
-            resetSelect(regionSelect, "Unable to load regions", regionName, false);
+            if (preserveAddress) {
+                resetSelectVisual(regionSelect, "Unable to load regions", false);
+            } else {
+                resetSelect(
+                    regionSelect,
+                    "Unable to load regions",
+                    regionName,
+                    false
+                );
+            }
         } finally {
             regionSelect.disabled = false;
         }
@@ -433,10 +452,10 @@
     });
 
     form.addEventListener("submit", () => {
-        syncHidden(regionSelect, regionName);
-        syncHidden(provinceSelect, provinceName);
-        syncHidden(citySelect, cityName);
-        syncHidden(barangaySelect, barangayName);
+        if (regionSelect.value) syncHidden(regionSelect, regionName);
+        if (provinceSelect.value) syncHidden(provinceSelect, provinceName);
+        if (citySelect.value) syncHidden(citySelect, cityName);
+        if (barangaySelect.value) syncHidden(barangaySelect, barangayName);
     });
 
     async function init() {
@@ -448,24 +467,42 @@
         await loadRegions(selectedRegion);
 
         if (!regionSelect.value) {
-            resetSelect(
-                provinceSelect,
-                "Select a region first",
-                provinceName,
-                false
-            );
-            resetSelect(
-                citySelect,
-                "Select a province first",
-                cityName,
-                false
-            );
-            resetSelect(
-                barangaySelect,
-                "Select a city or municipality first",
-                barangayName,
-                false
-            );
+            if (preserveAddress) {
+                resetSelectVisual(
+                    provinceSelect,
+                    "Select a region to change the address",
+                    false
+                );
+                resetSelectVisual(
+                    citySelect,
+                    "Select a province first",
+                    false
+                );
+                resetSelectVisual(
+                    barangaySelect,
+                    "Select a city or municipality first",
+                    false
+                );
+            } else {
+                resetSelect(
+                    provinceSelect,
+                    "Select a region first",
+                    provinceName,
+                    false
+                );
+                resetSelect(
+                    citySelect,
+                    "Select a province first",
+                    cityName,
+                    false
+                );
+                resetSelect(
+                    barangaySelect,
+                    "Select a city or municipality first",
+                    barangayName,
+                    false
+                );
+            }
             return;
         }
 
