@@ -5,6 +5,16 @@ lightweight, commit-oriented history rather than strict semantic versioning.
 
 ## Unreleased (branch `rocky`)
 
+### Added
+- New Scan page (`app/templates/analyst/scan.html`) reachable from the global
+  sidebar at `/scan`.
+- Server-side scan service (`app/services/scan_service.py`) using `urllib.parse`,
+  `re`, `tldextract`, `dnspython`, `requests`, and the optional VirusTotal API.
+- `POST /scan/analyze` JSON endpoint with SSRF protections (private, loopback,
+  and reserved targets are refused; redirect hops are validated).
+- DNS, HTTP response, and VirusTotal intelligence panels on the scan page.
+- New dependencies: `tldextract`, `dnspython`, and `requests`.
+
 ### Changed
 - Consolidated the admin and analyst sidebars into a single global component
   (`app/templates/components/sidebar.html`).

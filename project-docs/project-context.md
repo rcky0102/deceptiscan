@@ -8,9 +8,11 @@ risk in plain language. It ships a public marketing/landing page with a
 client-side heuristic preview, plus an authenticated workspace with role-based
 dashboards for analysts and administrators.
 
-The project is currently a mix of a functional authentication/profile backend
-and static/demo dashboard surfaces. The scan engine exposed on the landing page
-runs entirely in the browser; there is no server-side scan API yet.
+The project combines a functional authentication/profile backend, a server-side
+URL scan API, and dashboard surfaces. The landing page has a browser-only
+heuristic preview; the signed-in New Scan page (`/scan`) calls a Flask scan
+service that combines URL parsing, regex heuristics, tldextract, dnspython,
+HTTP inspection, and the optional VirusTotal API.
 
 ## Tech Stack
 
@@ -20,6 +22,7 @@ runs entirely in the browser; there is no server-side scan API yet.
 | Templates | Jinja2 3.1.6 |
 | Auth + data | Supabase 2.34.1 (`supabase-py`, `supabase_auth`) |
 | Config | `python-dotenv` |
+| Scanning | `urllib.parse`, `re`, `tldextract`, `dnspython`, `requests`, VirusTotal API |
 | Styling | Tailwind CSS 4.3.4 (`@tailwindcss/cli`) |
 | Frontend | Vanilla JavaScript in `app/static/js` |
 | Database | Supabase Postgres with RLS + triggers |
@@ -98,6 +101,12 @@ deceptiscan/
 - **PSGC service** — `app/services/psgc.py` proxies the public PSGC API
   (`https://psgc.gitlab.io/api`) with an in-memory TTL cache for cascading
   region → province → city → barangay selects.
+- **Scan service** — `app/services/scan_service.py` normalizes the URL with
+  `urllib.parse`, runs regex heuristics with `re`, splits domains with
+  `tldextract`, resolves records with `dnspython`, inspects the page and
+  redirects with `requests`, and optionally cross-checks VirusTotal. It refuses
+  private/loopback/reserved targets (SSRF guard) and returns a weighted,
+  explainable risk score as JSON.
 
 ## Routes
 
@@ -115,6 +124,8 @@ deceptiscan/
 | GET | `/address/cities` | `address.cities` | PSGC cities/municipalities |
 | GET | `/address/barangays` | `address.barangays` | PSGC barangays |
 | GET | `/dashboard` | `dashboard.index` | Redirect by role |
+| GET | `/scan` | `dashboard.scan` | New Scan page (any signed-in user) |
+| POST | `/scan/analyze` | `dashboard.analyze_scan` | Run a URL scan, returns JSON |
 | GET | `/analyst/dashboard` | `dashboard.analyst` | Analyst workspace (admins redirected) |
 | GET | `/admin/dashboard` | `dashboard.admin` | Admin console (analysts redirected) |
 | GET/POST | `/profile/` | `profile.edit` / `profile.save` | View/update own profile |
@@ -186,6 +197,7 @@ Security enforced in `20261107070002_create_profiles.sql`:
 | `SUPABASE_URL` | Yes | Supabase project URL |
 | `SUPABASE_KEY` | Yes | Supabase anon/public key |
 | `SUPABASE_SERVICE_KEY` | No | Service-role key for trusted server-side writes |
+| `VIRUSTOTAL_API_KEY` | No | Enables VirusTotal lookups on the scan API |
 | `SECRET_KEY` | No (dev default) | Flask session signing |
 | `OAUTH_REDIRECT_URL` | No | Explicit Google OAuth redirect target |
 | `PSGC_API_BASE_URL` | No | Override PSGC API base |

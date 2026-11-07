@@ -1,4 +1,15 @@
-from flask import Blueprint, redirect, render_template, session, url_for
+from flask import (
+    Blueprint,
+    current_app,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
+
+from app.services.scan_service import ScanError, scan_url
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -21,6 +32,34 @@ def scan():
         return redirect(url_for("auth.login"))
 
     return render_template("analyst/scan.html", user=user)
+
+
+@dashboard_bp.post("/scan/analyze")
+def analyze_scan():
+    user = session.get("user")
+    if not user:
+        return jsonify({"ok": False, "error": "Your session expired. Sign in again."}), 401
+
+    payload = request.get_json(silent=True) or request.form
+    raw = (payload.get("url") or "").strip()
+
+    try:
+        result = scan_url(raw)
+    except ScanError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    except Exception:
+        current_app.logger.exception("Scan failed for %r", raw)
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "error": "The scan could not be completed. Please try again.",
+                }
+            ),
+            500,
+        )
+
+    return jsonify(result)
 
 
 @dashboard_bp.route("/analyst/dashboard")

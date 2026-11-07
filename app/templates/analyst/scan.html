@@ -27,7 +27,7 @@
                     <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FE9FF] uppercase">Heuristic</span>
                 </div>
 
-                <form class="mt-5" id="scan-form" novalidate>
+                <form class="mt-5" id="scan-form" data-analyze-url="{{ url_for('dashboard.analyze_scan') }}" novalidate>
                     <div class="scan-field flex flex-wrap items-center gap-2 rounded-2xl border border-cyan/20 bg-[#061125]/70 p-[7px] shadow-[0_20px_50px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md transition duration-300 focus-within:border-cyan/60 focus-within:ring-4 focus-within:ring-azure/20 sm:flex-nowrap">
                         <span class="grid h-[42px] w-[42px] shrink-0 place-items-center text-[#5E93B4] max-[620px]:w-[34px]" aria-hidden="true">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
@@ -78,7 +78,7 @@
                         <span class="h-[7px] w-[7px] animate-pulse rounded-full bg-cyan shadow-[0_0_10px_rgba(47,198,246,0.9)]" aria-hidden="true"></span>
                         Analysis result
                     </span>
-                    <span class="analysis-tag rounded-full border border-cyan/20 bg-azure/15 px-[9px] py-1 font-mono text-[0.62rem] tracking-[0.08em] text-[#8FE9FF] uppercase whitespace-nowrap">Live preview</span>
+                    <span class="analysis-tag rounded-full border border-cyan/20 bg-azure/15 px-[9px] py-1 font-mono text-[0.62rem] tracking-[0.08em] text-[#8FE9FF] uppercase whitespace-nowrap">Sample</span>
                 </div>
 
                 <div class="flex items-center gap-2.5 rounded-xl border border-cyan/10 bg-[#030A18]/65 px-3.5 py-[13px] text-[#5A8FB0]">
@@ -137,9 +137,98 @@
                         <path d="M12 3.5 19 6v5.2c0 4.1-2.8 7.2-7 8.8-4.2-1.6-7-4.7-7-8.8V6l7-2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
                         <path d="m9.2 12 2 2 3.6-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    <span>Preview only — connect the scan endpoint to persist real assessments.</span>
+                    <span>Analysis combines URL structure, DNS, HTTP response, and VirusTotal intelligence.</span>
                 </div>
             </section>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="dns-title">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="dns-title">DNS records</h2>
+                        <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FA9C6] uppercase" id="dns-status">Idle</span>
+                    </div>
+                    <dl class="mt-4 space-y-2.5 text-[0.76rem]">
+                        <div class="flex gap-3">
+                            <dt class="w-10 shrink-0 text-[#6F87A6]">A</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="dns-a">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-10 shrink-0 text-[#6F87A6]">AAAA</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="dns-aaaa">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-10 shrink-0 text-[#6F87A6]">NS</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="dns-ns">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-10 shrink-0 text-[#6F87A6]">MX</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="dns-mx">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-10 shrink-0 text-[#6F87A6]">TXT</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="dns-txt">—</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="http-title">
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="http-title">HTTP response</h2>
+                        <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FA9C6] uppercase" id="http-status">Idle</span>
+                    </div>
+                    <dl class="mt-4 space-y-2.5 text-[0.76rem]">
+                        <div class="flex gap-3">
+                            <dt class="w-20 shrink-0 text-[#6F87A6]">Final URL</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="http-final">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-20 shrink-0 text-[#6F87A6]">Server</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="http-server">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-20 shrink-0 text-[#6F87A6]">Redirects</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="http-redirects">—</dd>
+                        </div>
+                        <div class="flex gap-3">
+                            <dt class="w-20 shrink-0 text-[#6F87A6]">Password form</dt>
+                            <dd class="min-w-0 break-words font-mono text-[#C4DCF2]" id="http-form">—</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5 sm:col-span-2" aria-labelledby="vt-title">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="vt-title">VirusTotal intelligence</h2>
+                            <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Multi-vendor threat intelligence</p>
+                        </div>
+                        <span class="rounded-full border border-cyan/15 bg-azure/10 px-2.5 py-1 font-mono text-[0.6rem] tracking-[0.08em] text-[#8FA9C6] uppercase" id="vt-status">Idle</span>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        <div class="rounded-xl border border-high/20 bg-high/[0.07] px-3.5 py-3">
+                            <p class="text-[0.62rem] font-semibold tracking-[0.1em] text-[#FFB3C2] uppercase">Malicious</p>
+                            <p class="mt-1 font-display text-[1.35rem] leading-none font-bold text-[#FFB3C2]" id="vt-malicious">—</p>
+                        </div>
+                        <div class="rounded-xl border border-medium/20 bg-medium/[0.07] px-3.5 py-3">
+                            <p class="text-[0.62rem] font-semibold tracking-[0.1em] text-[#FFD79A] uppercase">Suspicious</p>
+                            <p class="mt-1 font-display text-[1.35rem] leading-none font-bold text-[#FFD79A]" id="vt-suspicious">—</p>
+                        </div>
+                        <div class="rounded-xl border border-low/20 bg-low/[0.07] px-3.5 py-3">
+                            <p class="text-[0.62rem] font-semibold tracking-[0.1em] text-[#9CF4D2] uppercase">Harmless</p>
+                            <p class="mt-1 font-display text-[1.35rem] leading-none font-bold text-[#9CF4D2]" id="vt-harmless">—</p>
+                        </div>
+                        <div class="rounded-xl border border-cyan/20 bg-azure/[0.07] px-3.5 py-3">
+                            <p class="text-[0.62rem] font-semibold tracking-[0.1em] text-[#9DDEF6] uppercase">Undetected</p>
+                            <p class="mt-1 font-display text-[1.35rem] leading-none font-bold text-[#9DDEF6]" id="vt-undetected">—</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.72rem] text-[#8199B8]">
+                        <span>Reputation: <span class="font-mono text-[#C4DCF2]" id="vt-reputation">—</span></span>
+                        <span>Categories: <span class="font-mono text-[#C4DCF2]" id="vt-categories">—</span></span>
+                        <a class="font-medium text-[#8FE9FF] transition-colors hover:text-cyan-soft" id="vt-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open report</a>
+                    </div>
+                </section>
+            </div>
         </div>
 
         <div class="min-w-0 space-y-4">

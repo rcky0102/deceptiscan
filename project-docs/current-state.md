@@ -5,9 +5,11 @@ _Last updated: 2026-11-07 (branch: `rocky`)_
 ## Summary
 
 The application has a working authentication and profile backend backed by
-Supabase, a complete public landing page with a client-side heuristic demo, and
-role-based dashboards (analyst and admin). Dashboard content is currently static
-sample data; there is no server-side scan endpoint yet.
+Supabase, a complete public landing page, role-based dashboards (analyst and
+admin), and a functional server-side URL scan API exposed through the New Scan
+page. Dashboard metrics remain static sample data. The scan API combines URL
+parsing, regex heuristics, tldextract, dnspython, HTTP inspection, and optional
+VirusTotal intelligence.
 
 ## What Works
 
@@ -66,11 +68,16 @@ sample data; there is no server-side scan endpoint yet.
   static.
 - Landing page scan produces a client-side preview only; results are not
   persisted or sent to a backend.
+- New Scan results are not yet saved to an assessments table or shown in
+  dashboard history.
 
 ## Known Gaps & Risks
 
-- **No scan backend** — no API, storage for assessments, or heuristic engine on
-  the server.
+- **Scan persistence** — the scan API works, but results are not stored and
+  dashboard history remains static.
+- **VirusTotal key** — lookups are skipped unless `VIRUSTOTAL_API_KEY` is set.
+- **SSRF** — the scan API blocks private/loopback/reserved targets and validates
+  redirects; review if you deploy behind unusual network topologies.
 - **No automated tests** — no test suite or test runner configured.
 - **CSRF** — forms do not use Flask-WTF/CSRF tokens.
 - **Rate limiting** — no protection on auth or address endpoints.
