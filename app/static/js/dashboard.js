@@ -7,45 +7,121 @@
     const overlay = document.getElementById("sidebar-overlay");
     const toggle = document.getElementById("sidebar-toggle");
     const closeButton = document.getElementById("sidebar-close");
+    const collapseButton = document.getElementById("sidebar-collapse");
 
     if (sidebar && overlay && toggle) {
-        const setSidebarOpen = (open) => {
-            sidebar.classList.toggle("-translate-x-full", !open);
-            sidebar.classList.toggle("translate-x-0", open);
-            overlay.classList.toggle("hidden", !open);
-            toggle.setAttribute("aria-expanded", String(open));
+        const STORAGE_KEY = "ds-sidebar-collapsed";
+        const desktopQuery = window.matchMedia("(min-width: 1024px)");
+        const root = document.documentElement;
+        const isDesktop = () => desktopQuery.matches;
 
-            if (window.innerWidth < 1024) {
-                document.body.classList.toggle("overflow-hidden", open);
-            } else {
-                document.body.classList.remove("overflow-hidden");
+        const readCollapsed = () => {
+            if (root.classList.contains("sidebar-collapsed")) return true;
+            try {
+                return localStorage.getItem(STORAGE_KEY) === "1";
+            } catch (error) {
+                return false;
             }
         };
 
+        let mobileOpen = false;
+        let collapsed = readCollapsed();
+
+        // Mobile drawer state. On desktop the sidebar is always visible and
+        // only its width (collapsed rail) changes.
+        const applyMobile = () => {
+            if (isDesktop()) {
+                sidebar.classList.remove("-translate-x-full");
+                sidebar.classList.add("translate-x-0");
+                overlay.classList.add("hidden");
+                document.body.classList.remove("overflow-hidden");
+                toggle.setAttribute("aria-expanded", "false");
+                return;
+            }
+
+            sidebar.classList.toggle("-translate-x-full", !mobileOpen);
+            sidebar.classList.toggle("translate-x-0", mobileOpen);
+            overlay.classList.toggle("hidden", !mobileOpen);
+            document.body.classList.toggle("overflow-hidden", mobileOpen);
+            toggle.setAttribute("aria-expanded", String(mobileOpen));
+        };
+
+        // Desktop rail state. The class lives on <html> so the saved state can
+        // be applied before first paint and so sibling content can react to it.
+        const applyCollapsed = () => {
+            const showCollapsed = collapsed && isDesktop();
+            root.classList.toggle("sidebar-collapsed", showCollapsed);
+
+            if (collapseButton) {
+                collapseButton.setAttribute("aria-expanded", String(!showCollapsed));
+                collapseButton.setAttribute(
+                    "aria-label",
+                    showCollapsed ? "Expand sidebar" : "Collapse sidebar"
+                );
+            }
+        };
+
+        const applyState = () => {
+            applyMobile();
+            applyCollapsed();
+        };
+
+        const handleBreakpointChange = () => {
+            mobileOpen = false;
+            applyState();
+        };
+
+        applyState();
+
         toggle.addEventListener("click", () => {
-            const open = sidebar.classList.contains("-translate-x-full");
-            setSidebarOpen(open);
+            mobileOpen = !mobileOpen;
+            applyMobile();
         });
 
-        if (closeButton) closeButton.addEventListener("click", () => setSidebarOpen(false));
-        overlay.addEventListener("click", () => setSidebarOpen(false));
+        if (closeButton) {
+            closeButton.addEventListener("click", () => {
+                mobileOpen = false;
+                applyMobile();
+            });
+        }
+
+        overlay.addEventListener("click", () => {
+            mobileOpen = false;
+            applyMobile();
+        });
+
+        if (collapseButton) {
+            collapseButton.addEventListener("click", () => {
+                if (!isDesktop()) return;
+                collapsed = !collapsed;
+                try {
+                    localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+                } catch (error) {
+                    /* Storage may be unavailable (private mode); ignore. */
+                }
+                applyCollapsed();
+            });
+        }
 
         sidebar.querySelectorAll("[data-sidebar-link]").forEach((link) => {
             link.addEventListener("click", () => {
-                if (window.innerWidth < 1024) setSidebarOpen(false);
+                if (isDesktop()) return;
+                mobileOpen = false;
+                applyMobile();
             });
         });
 
         document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") setSidebarOpen(false);
+            if (event.key !== "Escape" || isDesktop() || !mobileOpen) return;
+            mobileOpen = false;
+            applyMobile();
         });
 
-        window.addEventListener("resize", () => {
-            if (window.innerWidth >= 1024) {
-                document.body.classList.remove("overflow-hidden");
-                toggle.setAttribute("aria-expanded", "false");
-            }
-        });
+        if (desktopQuery.addEventListener) {
+            desktopQuery.addEventListener("change", handleBreakpointChange);
+        } else {
+            desktopQuery.addListener(handleBreakpointChange);
+        }
     }
 
     const dateElement = document.getElementById("today-date-text");

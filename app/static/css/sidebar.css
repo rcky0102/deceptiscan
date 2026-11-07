@@ -1,0 +1,89 @@
+/* DeceptiScan — dashboard sidebar collapse (desktop rail) */
+
+#sidebar {
+    width: 280px;
+    transition: width 300ms ease, transform 300ms ease;
+}
+
+#sidebar-collapse svg {
+    transition: transform 200ms ease;
+}
+
+#dashboard-content {
+    transition: padding-left 300ms ease;
+}
+
+@media (min-width: 64rem) {
+    /* Collapsed rail width. Driven by the class on <html> so it is applied
+       before first paint (see the inline script in layouts/dashboard.html). */
+    html.sidebar-collapsed #sidebar {
+        width: 80px;
+    }
+
+    html.sidebar-collapsed #dashboard-content {
+        padding-left: 80px;
+    }
+
+    /* Header: centre the brand mark while the toggle becomes an edge handle. */
+    html.sidebar-collapsed #sidebar .sidebar-header {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #sidebar .sidebar-header {
+        position: relative;
+    }
+
+    #sidebar #sidebar-collapse {
+        position: absolute;
+        top: 50%;
+        right: 1.25rem;
+        transform: translateY(-50%);
+        transition: right 300ms ease, transform 300ms ease, color 150ms ease,
+            background-color 150ms ease, border-color 150ms ease;
+    }
+
+    html.sidebar-collapsed #sidebar #sidebar-collapse {
+        right: 0;
+        transform: translate(50%, -50%);
+    }
+
+    html.sidebar-collapsed #sidebar #sidebar-collapse svg {
+        transform: rotate(180deg);
+    }
+
+    /* Hide the descriptive card entirely in the rail. */
+    html.sidebar-collapsed #sidebar .sidebar-extra {
+        display: none;
+    }
+
+    /* Visually hide labels but keep them in the accessibility tree so each
+       icon-only link still has an accessible name. */
+    html.sidebar-collapsed #sidebar .sidebar-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    html.sidebar-collapsed #sidebar nav a {
+        justify-content: center;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sidebar,
+    #sidebar-collapse svg,
+    #dashboard-content {
+        transition: none;
+    }
+}

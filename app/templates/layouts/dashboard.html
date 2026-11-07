@@ -12,6 +12,19 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sidebar.css') }}">
+    <script>
+        // Apply the saved sidebar state before first paint to avoid a flash.
+        (function () {
+            try {
+                if (window.localStorage.getItem("ds-sidebar-collapsed") === "1") {
+                    document.documentElement.classList.add("sidebar-collapsed");
+                }
+            } catch (error) {
+                /* Storage may be unavailable (private mode); ignore. */
+            }
+        })();
+    </script>
 </head>
 <body class="min-h-screen overflow-x-hidden bg-ink bg-page bg-fixed font-sans text-mist antialiased selection:bg-cyan/30">
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(127,227,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(127,227,255,0.035)_1px,transparent_1px)] [background-size:68px_68px] [mask-image:radial-gradient(ellipse_90%_60%_at_50%_0%,#000_10%,transparent_78%)]"></div>
@@ -23,7 +36,7 @@
         {% include 'analyst/sidebar.html' %}
         {% endif %}
 
-        <div class="flex min-h-screen flex-col lg:pl-[280px]">
+        <div class="flex min-h-screen flex-col lg:pl-[280px]" id="dashboard-content">
             {% include 'components/dashboard_topbar.html' %}
 
             <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

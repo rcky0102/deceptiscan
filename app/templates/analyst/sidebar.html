@@ -1,9 +1,14 @@
-<aside class="fixed inset-y-0 left-0 z-40 flex w-[280px] -translate-x-full flex-col border-r border-cyan/10 bg-[#040D1E]/95 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0" id="sidebar" aria-label="Dashboard sidebar">
-    <div class="flex h-16 shrink-0 items-center justify-between border-b border-cyan/10 px-5">
+<aside class="fixed inset-y-0 left-0 z-40 flex w-[280px] -translate-x-full flex-col border-r border-cyan/10 bg-[#040D1E]/95 backdrop-blur-xl lg:translate-x-0" id="sidebar" aria-label="Dashboard sidebar">
+    <div class="sidebar-header flex h-16 shrink-0 items-center justify-between border-b border-cyan/10 px-5">
         <a class="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
             <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
-            <span class="font-display text-[1.14rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
+            <span class="sidebar-text font-display text-[1.14rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
         </a>
+        <button class="hidden h-9 w-9 place-items-center rounded-lg border border-cyan/15 bg-azure/10 text-[#A9C7E6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan lg:grid" id="sidebar-collapse" type="button" aria-controls="sidebar" aria-label="Collapse sidebar" aria-expanded="true">
+            <svg class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M13 4 7 10l6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
         <button class="grid h-9 w-9 place-items-center rounded-lg border border-cyan/15 bg-azure/10 text-[#A9C7E6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan lg:hidden" id="sidebar-close" type="button" aria-label="Close sidebar">
             <svg class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
@@ -12,7 +17,7 @@
     </div>
 
     <div class="flex flex-1 flex-col overflow-y-auto px-3 py-5">
-        <div class="mb-6 rounded-xl border border-cyan/10 bg-azure/10 p-3.5">
+        <div class="sidebar-extra mb-6 rounded-xl border border-cyan/10 bg-azure/10 p-3.5">
             <div class="flex items-center gap-2">
                 <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-low shadow-[0_0_8px_rgba(59,227,164,0.8)]" aria-hidden="true"></span>
                 <span class="text-[0.66rem] font-semibold tracking-[0.12em] text-[#9CF4D2] uppercase">Analyst workspace</span>
@@ -22,7 +27,7 @@
 
         <nav class="space-y-6" aria-label="Dashboard">
             <div>
-                <p class="mb-2 px-3 text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Workspace</p>
+                <p class="sidebar-text mb-2 px-3 text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Workspace</p>
                 <div class="space-y-1">
                     <a class="flex items-center gap-3 rounded-xl bg-azure/20 px-3.5 py-2.5 text-[0.85rem] font-medium text-[#DFF6FF] ring-1 ring-cyan/15 ring-inset" href="#overview" data-sidebar-link>
                         <svg class="h-[18px] w-[18px] text-cyan" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -31,41 +36,41 @@
                             <rect x="4" y="13" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
                             <rect x="13" y="13" width="7" height="7" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
                         </svg>
-                        Overview
+                        <span class="sidebar-text">Overview</span>
                     </a>
                     <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium text-[#93A9C6] transition-colors hover:bg-azure/10 hover:text-[#EAF2FF]" href="{{ url_for('main.home') }}#scan" data-sidebar-link>
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/>
                             <path d="m15.4 15.4 4.1 4.1M10.5 7.5v6M7.5 10.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                         </svg>
-                        New scan
+                        <span class="sidebar-text">New scan</span>
                     </a>
                     <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium text-[#93A9C6] transition-colors hover:bg-azure/10 hover:text-[#EAF2FF]" href="#recent" data-sidebar-link>
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.6"/>
                             <path d="M12 7.5V12l3 1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        Recent assessments
+                        <span class="sidebar-text">Recent assessments</span>
                     </a>
                     <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium text-[#93A9C6] transition-colors hover:bg-azure/10 hover:text-[#EAF2FF]" href="#insights" data-sidebar-link>
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M4 19V5M4 19h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                             <path d="M7.5 15.5v-4M12 15.5V8M16.5 15.5v-6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                         </svg>
-                        Risk insights
+                        <span class="sidebar-text">Risk insights</span>
                     </a>
                 </div>
             </div>
 
             <div>
-                <p class="mb-2 px-3 text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Account</p>
+                <p class="sidebar-text mb-2 px-3 text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Account</p>
                 <div class="space-y-1">
                     <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium text-[#93A9C6] transition-colors hover:bg-azure/10 hover:text-[#EAF2FF]" href="{{ url_for('main.home') }}" data-sidebar-link>
                         <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="m4 10 8-6 8 6v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                             <path d="M9 20v-6h6v6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
                         </svg>
-                        Back to site
+                        <span class="sidebar-text">Back to site</span>
                     </a>
                 </div>
             </div>
