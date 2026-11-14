@@ -13,17 +13,18 @@ def create_app(config_object=None):
 
     app.config.from_mapping(
         APP_NAME="DeceptiScan",
-        SECRET_KEY=os.getenv(
-            "SECRET_KEY", "dev-secret-key-change-in-production"
-        ),
         OAUTH_REDIRECT_URL=os.getenv("OAUTH_REDIRECT_URL"),
+        MAX_CONTENT_LENGTH=12 * 1024 * 1024,
         PERMANENT_SESSION_LIFETIME=timedelta(days=30),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
     )
 
-    if config_object:
-        app.config.from_object(config_object)
+    app.config.from_object(config_object or "config.Config")
+
+    from .security import init_security
+
+    init_security(app)
 
     from .routes.address import address_bp
     from .routes.auth import auth_bp

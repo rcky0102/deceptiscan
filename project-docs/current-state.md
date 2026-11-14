@@ -26,6 +26,9 @@ VirusTotal intelligence.
 
 ### Profile Management
 - Signed-in users can view and update their own profile at `/profile/`.
+- Users can upload or remove a profile picture (PNG, JPG, WEBP, or GIF up to
+  10 MB) stored in the public Supabase Storage `avatars` bucket. Avatars are
+  shown on the profile page, top bar, and admin user lists.
 - Validation shared between registration and profile editing.
 - Reads/writes flow through a session-scoped Supabase client, so RLS applies.
 

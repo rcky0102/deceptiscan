@@ -85,6 +85,7 @@ WRITABLE_FIELDS = frozenset(
         "city",
         "barangay",
         "street_address",
+        "avatar_url",
         "is_archived",
     }
 )
@@ -117,6 +118,7 @@ class Profile:
         barangay: str,
         street_address: str,
         middle_name: str | None = None,
+        avatar_url: str | None = None,
         role: str = "analyst",
         is_archived: bool = False,
         id: str | None = None,
@@ -126,6 +128,7 @@ class Profile:
         self.role = role
         self.first_name = first_name
         self.middle_name = middle_name
+        self.avatar_url = avatar_url
         self.last_name = last_name
         self.contact = contact
         self.region = region
@@ -177,6 +180,7 @@ class Profile:
             role=row.get("role") or "analyst",
             first_name=row.get("first_name") or "",
             middle_name=row.get("middle_name"),
+            avatar_url=row.get("avatar_url"),
             last_name=row.get("last_name") or "",
             contact=row.get("contact") or "",
             region=row.get("region") or "",
@@ -207,6 +211,9 @@ class Profile:
 
         if include_none or self.middle_name is not None:
             payload["middle_name"] = self.middle_name
+
+        if include_none or self.avatar_url is not None:
+            payload["avatar_url"] = self.avatar_url
 
         if include_id and self.id:
             payload["id"] = self.id

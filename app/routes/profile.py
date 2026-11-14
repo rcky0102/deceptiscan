@@ -12,6 +12,11 @@ from flask import (
 )
 
 from app.models import Profile, ProfileError
+from app.services.avatar_service import (
+    AvatarError,
+    remove_avatar,
+    upload_avatar,
+)
 from app.services.auth_service import (
     AccountError,
     begin_mfa_enrollment,
@@ -132,6 +137,62 @@ def save():
         google=google_account_status(session),
         mfa=mfa_status(session),
     )
+
+
+@profile_bp.post("/avatar")
+def save_avatar():
+    client, profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    try:
+        profile = upload_avatar(
+            client, profile, request.files.get("avatar")
+        )
+    except AvatarError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        current_app.logger.exception(
+            "Could not upload avatar for profile %s", profile.id
+        )
+        flash(
+            "Your profile picture could not be uploaded. Please try again.",
+            "error",
+        )
+    else:
+        session["user"] = session_user(
+            profile, session["user"].get("email", "")
+        )
+        flash("Your profile picture has been updated.", "success")
+
+    return redirect(url_for("profile.edit"))
+
+
+@profile_bp.post("/avatar/remove")
+def delete_avatar():
+    client, profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    try:
+        profile = remove_avatar(client, profile)
+    except AvatarError as exc:
+        flash(str(exc), "error")
+    except Exception:
+        current_app.logger.exception(
+            "Could not remove avatar for profile %s", profile.id
+        )
+        flash(
+            "Your profile picture could not be removed. Please try again.",
+            "error",
+        )
+    else:
+        session["user"] = session_user(
+            profile, session["user"].get("email", "")
+        )
+        flash("Your profile picture has been removed.", "success")
+
+    return redirect(url_for("profile.edit"))
 
 
 @profile_bp.get("/google/connect")

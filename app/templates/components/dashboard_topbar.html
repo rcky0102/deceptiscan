@@ -44,7 +44,11 @@
 
         <div class="relative border-l border-cyan/10 pl-2 sm:pl-3">
             <button class="flex items-center gap-2.5 rounded-xl border border-transparent px-1.5 py-1.5 text-left transition-colors hover:border-cyan/15 hover:bg-azure/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" id="user-menu-toggle" type="button" aria-controls="user-menu" aria-expanded="false" aria-haspopup="menu">
+                {% if user.avatar_url %}
+                <img class="h-9 w-9 shrink-0 rounded-full border border-cyan/25 object-cover" src="{{ user.avatar_url }}" alt="" width="36" height="36">
+                {% else %}
                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-cyan/25 bg-azure/20 font-display text-[0.68rem] font-bold text-[#B9EEFF]">{{ user.initials }}</span>
+                {% endif %}
                 <span class="hidden min-w-0 md:block">
                     <span class="block whitespace-nowrap text-[0.78rem] font-semibold leading-tight text-[#EAF5FF]">{{ user.name }}</span>
                     <span class="block truncate text-[0.64rem] leading-tight text-[#6F87A6]">{{ user.email }}</span>
@@ -97,6 +101,7 @@
         <div class="mt-5 flex justify-end gap-2">
             <button class="rounded-lg border border-cyan/15 px-3.5 py-2 text-[0.8rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-logout-close>Cancel</button>
             <form method="post" action="{{ url_for('auth.logout') }}">
+                {{ csrf_field() }}
                 <button class="rounded-lg border border-high/30 bg-high/15 px-3.5 py-2 text-[0.8rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/25 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Sign out</button>
             </form>
         </div>

@@ -65,6 +65,7 @@
                 {% endif %}
 
                 <form class="mt-4 space-y-3" method="post" action="{{ url_for('profile.verify_mfa') }}" novalidate>
+                    {{ csrf_field() }}
                     <input type="hidden" name="factor_id" value="{{ setup.factor_id }}">
                     <label class="field-label" for="mfa-setup-code">Verification code</label>
                     <input
@@ -92,7 +93,7 @@
 
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
-<script>
+<script nonce="{{ csp_nonce() }}">
     document.querySelectorAll("[data-copy-target]").forEach(function (button) {
         button.addEventListener("click", function () {
             var target = document.getElementById(button.dataset.copyTarget);

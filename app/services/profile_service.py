@@ -54,6 +54,7 @@ def session_user(profile, email: str) -> dict:
         "name": profile.full_name or email,
         "email": email,
         "initials": initials(profile),
+        "avatar_url": getattr(profile, "avatar_url", None),
         "role": profile.role,
         "role_label": "Administrator" if profile.role == "admin" else "Analyst",
     }

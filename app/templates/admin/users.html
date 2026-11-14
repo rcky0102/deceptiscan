@@ -124,7 +124,11 @@
                     <tr class="transition-colors hover:bg-azure/[0.06]" data-search="{{ (profile.full_name ~ ' ' ~ (row.email or '') ~ ' ' ~ (profile.contact or '') ~ ' ' ~ profile.role)|lower }}">
                         <td class="px-5 py-3.5">
                             <div class="flex items-center gap-2.5">
+                                {% if profile.avatar_url %}
+                                <img class="h-8 w-8 shrink-0 rounded-full border border-cyan/20 object-cover" src="{{ profile.avatar_url }}" alt="" width="32" height="32">
+                                {% else %}
                                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.6rem] font-bold text-[#B9EEFF]">{{ avatar }}</span>
+                                {% endif %}
                                 <div class="min-w-0">
                                     <p class="truncate text-[0.8rem] font-medium text-[#EAF5FF]">{{ profile.full_name or 'Unnamed user' }}{% if is_self %} <span class="text-[0.62rem] font-normal text-[#6F87A6]">(you)</span>{% endif %}</p>
                                     <p class="truncate text-[0.68rem] text-[#6F87A6]">{{ row.email or 'No email on file' }}</p>
@@ -155,6 +159,7 @@
                         <td class="px-5 py-3.5">
                             <div class="flex flex-wrap items-center justify-end gap-2">
                                 <form class="flex items-center gap-1.5" method="post" action="{{ url_for('dashboard.update_user_role', user_id=profile.id) }}">
+                                    {{ csrf_field() }}
                                     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
                                     <label class="sr-only" for="role-{{ profile.id }}">Role for {{ profile.full_name or row.email or 'user' }}</label>
                                     <select class="h-8 rounded-lg border border-cyan/10 bg-[#061125]/60 px-2 text-[0.72rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15 disabled:cursor-not-allowed disabled:opacity-50" id="role-{{ profile.id }}" name="role" {% if is_self %}disabled title="You cannot change your own role"{% endif %}>
@@ -165,11 +170,13 @@
                                 </form>
                                 {% if profile.is_archived %}
                                 <form method="post" action="{{ url_for('dashboard.restore_user', user_id=profile.id) }}">
+                                    {{ csrf_field() }}
                                     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
                                     <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low" type="submit">Restore</button>
                                 </form>
                                 {% else %}
                                 <form method="post" action="{{ url_for('dashboard.archive_user', user_id=profile.id) }}" data-confirm="Disable {{ profile.full_name or row.email or 'this user' }}? They will be unable to sign in.">
+                                    {{ csrf_field() }}
                                     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
                                     <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled title="You cannot disable your own account"{% endif %}>Disable</button>
                                 </form>

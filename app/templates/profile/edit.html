@@ -62,14 +62,36 @@
     {% endif %}
 
     <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5 sm:p-6">
-        <div class="flex flex-wrap items-center gap-4 border-b border-cyan/10 pb-5">
-            <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full border border-cyan/25 bg-azure/20 font-display text-[1rem] font-bold text-[#B9EEFF]">{{ user.initials }}</span>
-            <div class="min-w-0">
-                <p class="break-words text-[1rem] font-semibold text-[#F4FAFF]">{{ profile.full_name }}</p>
-                <p class="mt-0.5 truncate text-[0.8rem] text-[#6F87A6]">{{ user.email }}</p>
-                <span class="mt-2 inline-flex items-center rounded-full border border-cyan/15 bg-azure/10 px-2 py-0.5 text-[0.6rem] font-semibold tracking-[0.08em] text-[#8FE9FF] uppercase">{{ user.role_label }}</span>
+        <div class="flex flex-col gap-4 border-b border-cyan/10 pb-5 sm:flex-row sm:items-center">
+            <div class="flex min-w-0 items-center gap-4">
+                <div class="relative shrink-0">
+                    <img class="{% if not profile.avatar_url %}hidden {% endif %}h-14 w-14 rounded-full border border-cyan/25 object-cover" id="avatar-preview" {% if profile.avatar_url %}src="{{ profile.avatar_url }}"{% endif %} alt="{{ profile.full_name }} profile picture" width="56" height="56">
+                    <span class="{% if profile.avatar_url %}hidden {% endif %}grid h-14 w-14 place-items-center rounded-full border border-cyan/25 bg-azure/20 font-display text-[1rem] font-bold text-[#B9EEFF]" id="avatar-initials">{{ user.initials }}</span>
+                </div>
+                <div class="min-w-0">
+                    <p class="break-words text-[1rem] font-semibold text-[#F4FAFF]">{{ profile.full_name }}</p>
+                    <p class="mt-0.5 truncate text-[0.8rem] text-[#6F87A6]">{{ user.email }}</p>
+                    <span class="mt-2 inline-flex items-center rounded-full border border-cyan/15 bg-azure/10 px-2 py-0.5 text-[0.6rem] font-semibold tracking-[0.08em] text-[#8FE9FF] uppercase">{{ user.role_label }}</span>
+                </div>
             </div>
+
+            <form class="flex flex-wrap items-center gap-2 sm:ml-auto" method="post" action="{{ url_for('profile.save_avatar') }}" enctype="multipart/form-data" data-avatar-form>
+                {{ csrf_field() }}
+                <input class="sr-only" id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-avatar-input>
+                <label class="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-cyan/20 bg-azure/15 px-3.5 py-2 text-[0.75rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cyan" for="avatar">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M4.5 8.5h2.2l1.2-1.8h8.2l1.2 1.8h2.2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                        <circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.6"/>
+                    </svg>
+                    Choose photo
+                </label>
+                <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-3.5 py-2 text-[0.75rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Upload</button>
+                {% if profile.avatar_url %}
+                <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-high/25 bg-high/10 px-3.5 py-2 text-[0.75rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit" formaction="{{ url_for('profile.delete_avatar') }}">Remove</button>
+                {% endif %}
+            </form>
         </div>
+        <p class="mt-3 text-[0.72rem] leading-[1.55] text-[#6F87A6]">PNG, JPG, WEBP, or GIF up to 10 MB.</p>
 
         <form
             class="mt-6 space-y-4.5"
@@ -83,6 +105,7 @@
             data-cities-url="{{ url_for('address.cities') }}"
             data-barangays-url="{{ url_for('address.barangays') }}"
         >
+            {{ csrf_field() }}
             <div class="grid gap-4.5 sm:grid-cols-2">
                 <div>
                     <label class="field-label" for="first-name">First name</label>
@@ -218,6 +241,7 @@
                 {% if google.linked %}
                     {% if google.can_unlink %}
                     <form method="post" action="{{ url_for('profile.disconnect_google') }}">
+                        {{ csrf_field() }}
                         <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-high/25 bg-high/10 px-3.5 py-2 text-[0.75rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Disconnect</button>
                     </form>
                     {% else %}
@@ -278,6 +302,7 @@
             {% endfor %}
 
             <form class="flex flex-wrap items-end gap-2 rounded-xl border border-high/15 bg-high/[0.04] p-4" method="post" action="{{ url_for('profile.disable_mfa_route') }}" novalidate>
+                {{ csrf_field() }}
                 {% if mfa.current_level != 'aal2' %}
                 <label class="min-w-[180px] flex-1" for="mfa-disable-code">
                     <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#8FA9C6] uppercase">Current code</span>
@@ -304,6 +329,7 @@
                 </div>
             </div>
             <form method="post" action="{{ url_for('profile.enroll_mfa') }}">
+                {{ csrf_field() }}
                 <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-3.5 py-2 text-[0.75rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Enable 2FA</button>
             </form>
         </div>

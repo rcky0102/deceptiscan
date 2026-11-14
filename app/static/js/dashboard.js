@@ -229,4 +229,53 @@
             }
         });
     });
+
+    const avatarForm = document.querySelector("[data-avatar-form]");
+    const avatarInput = avatarForm
+        ? avatarForm.querySelector("[data-avatar-input]")
+        : null;
+    const avatarPreview = document.getElementById("avatar-preview");
+    const avatarInitials = document.getElementById("avatar-initials");
+
+    if (avatarInput && avatarPreview) {
+        const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
+        const ALLOWED_TYPES = [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/gif",
+        ];
+        let previewUrl = null;
+
+        avatarInput.addEventListener("change", () => {
+            const file = avatarInput.files && avatarInput.files[0];
+            avatarInput.setCustomValidity("");
+
+            if (!file) return;
+
+            if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+                avatarInput.value = "";
+                avatarInput.setCustomValidity(
+                    "Upload a PNG, JPG, WEBP, or GIF image."
+                );
+                avatarInput.reportValidity();
+                return;
+            }
+
+            if (file.size > MAX_AVATAR_BYTES) {
+                avatarInput.value = "";
+                avatarInput.setCustomValidity(
+                    "Profile pictures must be 10 MB or smaller."
+                );
+                avatarInput.reportValidity();
+                return;
+            }
+
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            previewUrl = URL.createObjectURL(file);
+            avatarPreview.src = previewUrl;
+            avatarPreview.classList.remove("hidden");
+            if (avatarInitials) avatarInitials.classList.add("hidden");
+        });
+    }
 })();

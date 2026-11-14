@@ -10,6 +10,8 @@
 
     const analyzeUrl = scanForm.dataset.analyzeUrl || "/scan/analyze";
     const exportUrlTemplate = scanForm.dataset.exportUrl || "";
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.content : "";
     const urlInput = document.getElementById("scan-url");
     const scanBtn = document.getElementById("scan-submit");
     const scanLabel = scanBtn.querySelector(".btn-label");
@@ -361,7 +363,8 @@
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    Accept: "application/json"
+                    Accept: "application/json",
+                    "X-CSRFToken": csrfToken
                 },
                 body: JSON.stringify({ url: value }),
                 signal: activeController.signal

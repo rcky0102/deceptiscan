@@ -6,6 +6,11 @@ lightweight, commit-oriented history rather than strict semantic versioning.
 ## Unreleased (branch `rocky`)
 
 ### Added
+- Profile picture uploads on `/profile/` (PNG, JPG, WEBP, or GIF up to 10 MB)
+  stored in a public Supabase Storage `avatars` bucket. Avatars appear on the
+  profile page, top bar, and admin user lists. Migration
+  `20261114000006_create_profile_avatars.sql` adds `profiles.avatar_url` and the
+  bucket policies.
 - Admin analysis templates (`app/templates/admin/scan.html`,
   `assessments.html`, `insights.html`) with dedicated `/admin/scan`,
   `/admin/assessments`, and `/admin/insights` routes.

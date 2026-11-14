@@ -92,7 +92,11 @@
                         <tr class="transition-colors hover:bg-azure/[0.06]" data-search="{{ (profile.full_name ~ ' ' ~ (row.email or '') ~ ' ' ~ (profile.contact or '') ~ ' ' ~ profile.role)|lower }}">
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-2.5">
+                                    {% if profile.avatar_url %}
+                                    <img class="h-7 w-7 shrink-0 rounded-full border border-cyan/20 object-cover" src="{{ profile.avatar_url }}" alt="" width="28" height="28">
+                                    {% else %}
                                     <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">{{ avatar }}</span>
+                                    {% endif %}
                                     <div class="min-w-0">
                                         <p class="truncate text-[0.8rem] font-medium text-[#EAF5FF]">{{ profile.full_name or 'Unnamed user' }}</p>
                                         <p class="truncate text-[0.68rem] text-[#6F87A6]">{{ row.email or 'No email on file' }}</p>

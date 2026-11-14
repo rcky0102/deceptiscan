@@ -32,6 +32,7 @@
     data-cities-url="{{ url_for('address.cities') }}"
     data-barangays-url="{{ url_for('address.barangays') }}"
 >
+    {{ csrf_field() }}
     <div class="grid gap-4.5 sm:grid-cols-2">
         <div>
             <label class="field-label" for="first-name">First name</label>
@@ -115,10 +116,13 @@
     </button>
 </form>
 
-<p class="mt-7 text-center text-[0.84rem] text-[#8CA3C0]">
+<div class="mt-7 text-center text-[0.84rem] text-[#8CA3C0]">
     Not your account?
-    <a class="font-medium text-cyan transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('auth.logout') }}">Use a different Google account</a>
-</p>
+    <form class="inline" method="post" action="{{ url_for('auth.logout') }}">
+        {{ csrf_field() }}
+        <button class="font-medium text-cyan transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="submit">Use a different Google account</button>
+    </form>
+</div>
 {% endblock %}
 
 {% block scripts %}

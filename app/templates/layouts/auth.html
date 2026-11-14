@@ -6,8 +6,9 @@
     <meta name="theme-color" content="#050B1E">
     <meta name="description" content="Sign in to your DeceptiScan security workspace.">
     <title>{% block title %}Sign in — DeceptiScan{% endblock %}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/DS-Logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -25,7 +26,7 @@
 
                 <div class="relative">
                 <a class="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
-                    <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="38" height="38">
+                    <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/DS-Logo.png') }}" alt="" width="38" height="38">
                     <span class="font-display text-[1.24rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
                 </a>
             </div>
@@ -91,7 +92,7 @@
         <main class="flex flex-col">
             <div class="flex items-center justify-between gap-4">
                 <a class="inline-flex items-center gap-2.5 lg:hidden" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
-                    <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/logo.svg') }}" alt="" width="34" height="34">
+                    <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/DS-Logo.png') }}" alt="" width="34" height="34">
                     <span class="font-display text-[1.1rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
                 </a>
                 <a class="ml-auto inline-flex items-center gap-2 rounded-full border border-cyan/15 bg-azure/10 px-3.5 py-2 text-[0.76rem] font-medium text-[#A9C7E6] transition-colors hover:border-cyan/30 hover:text-[#E6F6FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('main.home') }}">

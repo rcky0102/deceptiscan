@@ -26,6 +26,7 @@
 {% endif %}
 
 <form class="space-y-4.5" method="post" action="{{ url_for('auth.mfa_verify') }}" novalidate>
+    {{ csrf_field() }}
     <div>
         <label class="field-label" for="mfa-code">Authentication code</label>
         <input
@@ -52,6 +53,7 @@
 </form>
 
 <form class="mt-4 text-center" method="post" action="{{ url_for('auth.mfa_cancel') }}">
+    {{ csrf_field() }}
     <button class="text-[0.8rem] font-medium text-[#8FA9C6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="submit">Cancel and sign in with a different account</button>
 </form>
 

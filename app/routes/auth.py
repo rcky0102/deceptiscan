@@ -453,7 +453,7 @@ def mfa_cancel():
     return redirect(url_for("auth.login"))
 
 
-@auth_bp.route("/logout", methods=["GET", "POST"])
+@auth_bp.post("/logout")
 def logout():
     session.clear()
     return redirect(url_for("auth.login"))

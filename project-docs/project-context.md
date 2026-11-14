@@ -48,6 +48,7 @@ deceptiscan/
 │   │   └── profile.py         # signed-in user's profile CRUD page
 │   ├── services/
 │   │   ├── auth_service.py      # Supabase Auth orchestration
+│   │   ├── avatar_service.py    # profile picture storage (Supabase Storage)
 │   │   ├── profile_service.py   # validation + session user payload
 │   │   ├── psgc.py              # cached Philippine address lookups
 │   │   ├── scan_service.py      # URL scan engine (DNS/HTTP/VirusTotal)
@@ -58,7 +59,7 @@ deceptiscan/
 │   │   ├── css/{output.css, sidebar.css}
 │   │   ├── src/input.css      # Tailwind entry point
 │   │   ├── js/{home,auth,address,dashboard,scan}.js
-│   │   └── images/logo.svg
+│   │   └── images/DS-Logo.png
 │   └── templates/
 │       ├── base.html          # public site shell
 │       ├── layouts/{auth,dashboard}.html
@@ -76,7 +77,8 @@ deceptiscan/
 │       ├── 20261107070003_create_profile_on_signup.sql
 │       ├── 20261107070004_create_assessments.sql
 │       ├── 20261114000001_admin_user_emails.sql
-│       └── 20261114000002_create_audit_logs.sql
+│       ├── 20261114000002_create_audit_logs.sql
+│       └── 20261114000006_create_profile_avatars.sql
 ├── project-docs/              # this documentation set
 ├── app.py / run.py            # entry points
 ├── config.py                  # Flask Config object
@@ -92,7 +94,7 @@ deceptiscan/
   `address`, `dashboard`, `profile`.
 - **Session model** — Authentication state is stored in Flask's signed cookie
   session. `session["user"]` holds a serializable dict (`id`, `name`, `email`,
-  `initials`, `role`, `role_label`) built by
+  `initials`, `avatar_url`, `role`, `role_label`) built by
   `app/services/profile_service.py:session_user()`. Supabase access/refresh
   tokens are also stored in the session and restored per request by
   `supabase_for_session()`.

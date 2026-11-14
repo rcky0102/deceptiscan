@@ -41,6 +41,7 @@
 </div>
 
 <form class="space-y-4.5" method="post" action="{{ url_for('auth.login') }}" novalidate{% if cooldown_remaining and cooldown_remaining > 0 %} data-cooldown="{{ cooldown_remaining }}"{% endif %}>
+    {{ csrf_field() }}
     <div>
         <label class="field-label" for="email">Email</label>
         <input class="field-input" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="{{ form.get('email', '') if form else '' }}" required>
