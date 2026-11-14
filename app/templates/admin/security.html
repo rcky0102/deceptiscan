@@ -101,92 +101,99 @@
             <a class="inline-flex h-9 items-center rounded-lg border border-cyan/15 px-3 text-[0.78rem] font-medium text-[#8FA9C6] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs') }}">Reset</a>
         </form>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[1040px] text-left">
-                <thead>
-                    <tr class="border-b border-cyan/[0.08] text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">
-                        <th class="px-5 py-3 font-semibold" scope="col">Event</th>
-                        <th class="px-4 py-3 font-semibold" scope="col">Severity</th>
-                        <th class="px-4 py-3 font-semibold" scope="col">Account</th>
-                        <th class="px-4 py-3 font-semibold" scope="col">Source</th>
-                        <th class="px-4 py-3 font-semibold" scope="col">When</th>
-                        <th class="px-5 py-3 text-right font-semibold" scope="col">Actions</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-cyan/[0.06]">
-                    {% for row in rows %}
-                    {% set event = row.event %}
-                    {% set profile = row.profile %}
-                    {% set style = severity_styles.get(event.severity, severity_styles['info']) %}
-                    <tr class="transition-colors hover:bg-azure/[0.06]">
-                        <td class="px-5 py-3.5">
-                            <div class="flex items-start gap-2.5">
-                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ style.dot }}" aria-hidden="true"></span>
-                                <div class="min-w-0">
-                                    <p class="text-[0.8rem] leading-[1.5] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">{{ event.actor_name }}</strong> {{ event.description }}</p>
-                                    <p class="mt-0.5 font-mono text-[0.62rem] text-[#5F7897]">{{ event_labels.get(event.event_type, event.event_type) }}{% if event.is_acknowledged %} · reviewed{% endif %}</p>
+        <table class="w-full table-fixed text-left">
+            <thead>
+                <tr class="border-b border-cyan/[0.08] text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">
+                    <th class="w-[52%] px-5 py-3 font-semibold" scope="col">Event</th>
+                    <th class="w-[24%] px-4 py-3 font-semibold" scope="col">Account</th>
+                    <th class="w-[14%] px-4 py-3 font-semibold" scope="col">When</th>
+                    <th class="w-[10%] px-5 py-3 text-right font-semibold" scope="col">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-cyan/[0.06]">
+                {% for row in rows %}
+                {% set event = row.event %}
+                {% set profile = row.profile %}
+                {% set style = severity_styles.get(event.severity, severity_styles['info']) %}
+                <tr
+                    class="security-row cursor-pointer transition-colors hover:bg-azure/[0.08] focus-visible:bg-azure/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan"
+                    tabindex="0"
+                    role="button"
+                    title="Click to view complete event details"
+                    data-event-type="{{ event_labels.get(event.event_type, event.event_type) }}"
+                    data-severity="{{ style.label }}"
+                    data-description="{{ event.description }}"
+                    data-actor="{{ event.actor_name }}"
+                    data-email="{{ event.email or '' }}"
+                    data-account="{{ profile.full_name if profile else '' }}"
+                    data-status="{% if profile %}{{ 'Disabled' if profile.is_archived else 'Active' }}{% else %}No matching account{% endif %}"
+                    data-ip="{{ event.ip_address or '' }}"
+                    data-user-agent="{{ event.user_agent or '' }}"
+                    data-created-at="{{ event.created_at or '' }}"
+                    data-acknowledged="{{ 'Yes' if event.is_acknowledged else 'No' }}"
+                    data-metadata="{{ event.metadata|tojson|forceescape }}"
+                >
+                    <td class="px-5 py-3.5">
+                        <div class="flex items-start gap-2.5">
+                            <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ style.dot }}" aria-hidden="true"></span>
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="rounded-md border px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] uppercase {{ style.chip }}">{{ style.label }}</span>
+                                    <span class="font-mono text-[0.62rem] text-[#5F7897]">{{ event_labels.get(event.event_type, event.event_type) }}{% if event.is_acknowledged %} · reviewed{% endif %}</span>
                                 </div>
+                                <p class="mt-1 truncate text-[0.8rem] leading-[1.5] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">{{ event.actor_name }}</strong> {{ event.description }}</p>
                             </div>
-                        </td>
-                        <td class="px-4 py-3.5">
-                            <span class="rounded-md border px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] uppercase {{ style.chip }}">{{ style.label }}</span>
-                        </td>
-                        <td class="px-4 py-3.5">
-                            <p class="max-w-[220px] truncate text-[0.76rem] font-medium text-[#EAF5FF]" title="{{ event.email or '' }}">{{ event.email or 'Unknown email' }}</p>
-                            {% if profile %}
-                            <p class="mt-0.5 text-[0.66rem] text-[#6F87A6]">
-                                {{ profile.full_name or 'Unnamed user' }} ·
-                                {% if profile.is_archived %}<span class="text-[#FFB3C2]">Disabled</span>{% else %}<span class="text-[#9CF4D2]">Active</span>{% endif %}
-                            </p>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3.5">
+                        <p class="truncate text-[0.76rem] font-medium text-[#EAF5FF]" title="{{ event.email or '' }}">{{ event.email or 'Unknown email' }}</p>
+                        {% if profile %}
+                        <p class="mt-0.5 truncate text-[0.66rem] text-[#6F87A6]">
+                            {{ profile.full_name or 'Unnamed user' }} ·
+                            {% if profile.is_archived %}<span class="text-[#FFB3C2]">Disabled</span>{% else %}<span class="text-[#9CF4D2]">Active</span>{% endif %}
+                        </p>
+                        {% else %}
+                        <p class="mt-0.5 text-[0.66rem] text-[#6F87A6]">No matching account</p>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">
+                        {% if event.created_at %}{{ event.created_at[:16].replace('T', ' ') }}{% else %}—{% endif %}
+                    </td>
+                    <td class="px-5 py-3.5">
+                        <div class="flex justify-end">
+                            {% if profile and profile.id != user.id %}
+                            {% if profile.is_archived %}
+                            <form method="post" action="{{ url_for('dashboard.security_enable_user', user_id=profile.id) }}">
+                                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low" type="submit">Enable</button>
+                            </form>
                             {% else %}
-                            <p class="mt-0.5 text-[0.66rem] text-[#6F87A6]">No matching account</p>
+                            <form method="post" action="{{ url_for('dashboard.security_disable_user', user_id=profile.id) }}" data-confirm="Disable {{ profile.full_name or event.email or 'this account' }}? They will be unable to sign in.">
+                                <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Disable</button>
+                            </form>
                             {% endif %}
-                        </td>
-                        <td class="px-4 py-3.5">
-                            <p class="font-mono text-[0.68rem] text-[#8FA9C6]">{{ event.ip_address or '—' }}</p>
-                            {% if event.user_agent %}
-                            <p class="mt-0.5 max-w-[230px] truncate text-[0.64rem] text-[#5F7897]" title="{{ event.user_agent }}">{{ event.user_agent }}</p>
-                            {% endif %}
-                        </td>
-                        <td class="px-4 py-3.5 whitespace-nowrap text-[0.72rem] text-[#6F87A6]">
-                            {% if event.created_at %}{{ event.created_at[:16].replace('T', ' ') }}{% else %}—{% endif %}
-                        </td>
-                        <td class="px-5 py-3.5">
-                            <div class="flex justify-end">
-                                {% if profile and profile.id != user.id %}
-                                {% if profile.is_archived %}
-                                <form method="post" action="{{ url_for('dashboard.security_enable_user', user_id=profile.id) }}">
-                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                                    <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low" type="submit">Enable</button>
-                                </form>
-                                {% else %}
-                                <form method="post" action="{{ url_for('dashboard.security_disable_user', user_id=profile.id) }}" data-confirm="Disable {{ profile.full_name or event.email or 'this account' }}? They will be unable to sign in.">
-                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                                    <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Disable</button>
-                                </form>
-                                {% endif %}
-                                {% else %}
-                                <span class="text-[0.68rem] text-[#5F7897]">—</span>
-                                {% endif %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td class="px-5 py-12 text-center text-[0.82rem] text-[#6F87A6]" colspan="6">
-                            {% if security_error %}
-                            The security log could not be loaded. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.security_logs') }}">Try again</a>.
-                            {% elif search or active_type or active_severity %}
-                            No events match your filters. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.security_logs') }}">Clear filters</a>.
                             {% else %}
-                            No security activity recorded yet.
+                            <span class="text-[0.68rem] text-[#5F7897]">—</span>
                             {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td class="px-5 py-12 text-center text-[0.82rem] text-[#6F87A6]" colspan="4">
+                        {% if security_error %}
+                        The security log could not be loaded. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.security_logs') }}">Try again</a>.
+                        {% elif search or active_type or active_severity %}
+                        No events match your filters. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.security_logs') }}">Clear filters</a>.
+                        {% else %}
+                        No security activity recorded yet.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
 
         {% if total_events %}
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-cyan/10 px-5 py-3.5">
@@ -210,4 +217,180 @@
         {% endif %}
     </section>
 </div>
+
+<div class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/80 p-4 backdrop-blur-sm" id="security-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="security-detail-title">
+    <button class="absolute inset-0 h-full w-full cursor-default" type="button" data-security-detail-close aria-label="Close security event details"></button>
+    <div class="relative max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-cyan/15 bg-[#040D1E] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.95)]">
+        <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded-md border px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] uppercase" id="security-detail-severity">Info</span>
+                    <span class="font-mono text-[0.66rem] text-[#5F7897]" id="security-detail-type">Security event</span>
+                </div>
+                <h2 class="mt-2 font-display text-[1.05rem] font-semibold text-[#F4FAFF]" id="security-detail-title">Security event details</h2>
+            </div>
+            <button class="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-cyan/15 bg-azure/10 text-[#A9C7E6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-security-detail-close aria-label="Close security event details">
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <p class="mt-3 text-[0.82rem] leading-[1.6] text-[#C9DDF4]" id="security-detail-description"></p>
+
+        <dl class="mt-5 grid gap-3 sm:grid-cols-2">
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Account</dt>
+                <dd class="mt-0.5 text-[0.8rem] text-[#EAF5FF]" id="security-detail-account">—</dd>
+            </div>
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Email</dt>
+                <dd class="mt-0.5 break-all text-[0.8rem] text-[#EAF5FF]" id="security-detail-email">—</dd>
+            </div>
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Status</dt>
+                <dd class="mt-0.5 text-[0.8rem] text-[#EAF5FF]" id="security-detail-status">—</dd>
+            </div>
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Actor</dt>
+                <dd class="mt-0.5 text-[0.8rem] text-[#EAF5FF]" id="security-detail-actor">—</dd>
+            </div>
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">IP address</dt>
+                <dd class="mt-0.5 font-mono text-[0.8rem] text-[#EAF5FF]" id="security-detail-ip">—</dd>
+            </div>
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">When</dt>
+                <dd class="mt-0.5 text-[0.8rem] text-[#EAF5FF]" id="security-detail-when">—</dd>
+            </div>
+            <div>
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Reviewed</dt>
+                <dd class="mt-0.5 text-[0.8rem] text-[#EAF5FF]" id="security-detail-acknowledged">—</dd>
+            </div>
+            <div class="sm:col-span-2">
+                <dt class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">User agent</dt>
+                <dd class="mt-0.5 break-all text-[0.78rem] text-[#C9DDF4]" id="security-detail-agent">—</dd>
+            </div>
+        </dl>
+
+        <div class="mt-5">
+            <p class="text-[0.6rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Metadata</p>
+            <pre class="mt-1 max-h-40 overflow-auto rounded-lg border border-cyan/10 bg-[#061125]/60 p-3 font-mono text-[0.68rem] leading-[1.5] whitespace-pre-wrap break-all text-[#A9BED9]" id="security-detail-metadata"></pre>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+(function () {
+    "use strict";
+
+    const dialog = document.getElementById("security-detail-dialog");
+    if (!dialog) return;
+
+    const severityStyles = {
+        Critical: "border-high/30 bg-high/10 text-[#FFB3C2]",
+        Warning: "border-medium/30 bg-medium/10 text-[#FFD79A]",
+        Info: "border-cyan/25 bg-cyan/10 text-[#9DDEF6]"
+    };
+
+    const fields = {
+        severity: document.getElementById("security-detail-severity"),
+        type: document.getElementById("security-detail-type"),
+        description: document.getElementById("security-detail-description"),
+        account: document.getElementById("security-detail-account"),
+        email: document.getElementById("security-detail-email"),
+        status: document.getElementById("security-detail-status"),
+        actor: document.getElementById("security-detail-actor"),
+        ip: document.getElementById("security-detail-ip"),
+        when: document.getElementById("security-detail-when"),
+        acknowledged: document.getElementById("security-detail-acknowledged"),
+        agent: document.getElementById("security-detail-agent"),
+        metadata: document.getElementById("security-detail-metadata")
+    };
+
+    let lastFocused = null;
+
+    const formatDate = (value) => {
+        if (!value) return "—";
+        const parsed = new Date(value);
+        if (Number.isNaN(parsed.getTime())) return value;
+        return parsed.toLocaleString(undefined, {
+            dateStyle: "medium",
+            timeStyle: "short"
+        });
+    };
+
+    const formatMetadata = (value) => {
+        try {
+            const parsed = JSON.parse(value || "{}");
+            if (parsed && Object.keys(parsed).length) {
+                return JSON.stringify(parsed, null, 2);
+            }
+        } catch (error) {
+            /* Keep the raw value below. */
+        }
+        return value || "No additional metadata.";
+    };
+
+    const openDialog = (row) => {
+        const severity = row.dataset.severity || "Info";
+        fields.severity.textContent = severity;
+        fields.severity.className = "rounded-md border px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] uppercase " + (severityStyles[severity] || severityStyles.Info);
+        fields.type.textContent = row.dataset.eventType || "Security event";
+        fields.description.textContent = row.dataset.description || "—";
+        fields.account.textContent = row.dataset.account || "—";
+        fields.email.textContent = row.dataset.email || "—";
+        fields.status.textContent = row.dataset.status || "—";
+        fields.actor.textContent = row.dataset.actor || "—";
+        fields.ip.textContent = row.dataset.ip || "—";
+        fields.when.textContent = formatDate(row.dataset.createdAt);
+        fields.acknowledged.textContent = row.dataset.acknowledged || "No";
+        fields.agent.textContent = row.dataset.userAgent || "—";
+        fields.metadata.textContent = formatMetadata(row.dataset.metadata);
+
+        lastFocused = document.activeElement;
+        dialog.classList.remove("hidden");
+        dialog.classList.add("flex");
+        document.body.classList.add("overflow-hidden");
+        const closeButton = dialog.querySelector("button[data-security-detail-close]");
+        if (closeButton) closeButton.focus();
+    };
+
+    const closeDialog = () => {
+        dialog.classList.add("hidden");
+        dialog.classList.remove("flex");
+        document.body.classList.remove("overflow-hidden");
+        if (lastFocused && typeof lastFocused.focus === "function") {
+            lastFocused.focus();
+        }
+    };
+
+    document.querySelectorAll("tr.security-row").forEach((row) => {
+        row.addEventListener("click", (event) => {
+            if (event.target.closest("form, button, a")) return;
+            openDialog(row);
+        });
+
+        row.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            if (event.target.closest("form, button, a")) return;
+            event.preventDefault();
+            openDialog(row);
+        });
+    });
+
+    dialog.querySelectorAll("[data-security-detail-close]").forEach((element) => {
+        element.addEventListener("click", closeDialog);
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !dialog.classList.contains("hidden")) {
+            closeDialog();
+        }
+    });
+})();
+</script>
 {% endblock %}
