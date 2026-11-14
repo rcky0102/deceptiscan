@@ -292,6 +292,7 @@ def _event_query(
     event_type: str | None,
     severity: str | None,
     search: str | None,
+    account_ids: list[str] | None = None,
 ):
     query = _client(client).table(TABLE).select("*", count="exact")
 
@@ -299,6 +300,8 @@ def _event_query(
         query = query.eq("event_type", event_type)
     if severity in SEVERITIES:
         query = query.eq("severity", severity)
+    if account_ids is not None:
+        query = query.in_("user_id", account_ids)
 
     if search:
         expression = _search_expression(search)
@@ -315,16 +318,27 @@ def security_event_page(
     event_type: str | None = None,
     severity: str | None = None,
     search: str | None = None,
+    account_ids: list[str] | None = None,
     client: Client | None = None,
 ) -> dict[str, Any]:
     """Return one page of security events plus pagination metadata."""
     try:
         page = max(1, int(page))
         per_page = max(1, min(int(per_page), 100))
+
+        if account_ids is not None and not account_ids:
+            return {
+                "items": [],
+                "total": 0,
+                "page": 1,
+                "per_page": per_page,
+                "pages": 1,
+            }
+
         start = (page - 1) * per_page
 
         response = _event_query(
-            client, event_type, severity, search
+            client, event_type, severity, search, account_ids
         ).range(start, start + per_page - 1).execute()
         total = response.count
         if total is None:
@@ -336,7 +350,7 @@ def security_event_page(
             page = pages
             start = (page - 1) * per_page
             response = _event_query(
-                client, event_type, severity, search
+                client, event_type, severity, search, account_ids
             ).range(start, start + per_page - 1).execute()
             if response.count is not None:
                 total = int(response.count)

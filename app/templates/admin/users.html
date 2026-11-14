@@ -14,7 +14,7 @@
         <div>
             <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Administration</p>
             <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">User management.</h1>
-            <p class="mt-2 max-w-[640px] text-[0.88rem] leading-[1.6] text-muted">Review every account, adjust roles, and archive or restore access. Changes take effect immediately.</p>
+            <p class="mt-2 max-w-[640px] text-[0.88rem] leading-[1.6] text-muted">Review every account, adjust roles, and disable or restore access. Changes take effect immediately.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.admin') }}">Back to overview</a>
@@ -50,7 +50,7 @@
         <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
             <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Total users</p>
             <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#F2FAFF]">{{ metrics.total }}</p>
-            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">{{ metrics.archived }} archived account{{ '' if metrics.archived == 1 else 's' }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">{{ metrics.archived }} disabled account{{ '' if metrics.archived == 1 else 's' }}</p>
         </article>
         <article class="rounded-2xl border border-medium/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
             <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Administrators</p>
@@ -63,7 +63,7 @@
             <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Active squad accounts</p>
         </article>
         <article class="rounded-2xl border border-high/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
-            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Archived</p>
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Disabled</p>
             <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFB3C2]">{{ metrics.archived }}</p>
             <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Sign-in disabled</p>
         </article>
@@ -95,8 +95,8 @@
                 <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Status</span>
                 <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="user-directory-status" name="status">
                     <option value="all" {% if active_status == 'all' %}selected{% endif %}>All statuses</option>
-                    <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
-                    <option value="archived" {% if active_status == 'archived' %}selected{% endif %}>Archived</option>
+                    <option value="enabled" {% if active_status == 'enabled' %}selected{% endif %}>Enabled</option>
+                    <option value="disabled" {% if active_status == 'disabled' %}selected{% endif %}>Disabled</option>
                 </select>
             </label>
             <button class="h-9 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
@@ -140,9 +140,9 @@
                         </td>
                         <td class="px-4 py-3.5">
                             {% if profile.is_archived %}
-                            <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#FFB3C2]"><span class="h-1.5 w-1.5 rounded-full bg-high"></span>Archived</span>
+                            <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#FFB3C2]"><span class="h-1.5 w-1.5 rounded-full bg-high"></span>Disabled</span>
                             {% else %}
-                            <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span>
+                            <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Enabled</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">
@@ -169,9 +169,9 @@
                                     <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low" type="submit">Restore</button>
                                 </form>
                                 {% else %}
-                                <form method="post" action="{{ url_for('dashboard.archive_user', user_id=profile.id) }}" data-confirm="Archive {{ profile.full_name or row.email or 'this user' }}? They will be unable to sign in.">
+                                <form method="post" action="{{ url_for('dashboard.archive_user', user_id=profile.id) }}" data-confirm="Disable {{ profile.full_name or row.email or 'this user' }}? They will be unable to sign in.">
                                     <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                                    <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled title="You cannot archive your own account"{% endif %}>Archive</button>
+                                    <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled title="You cannot disable your own account"{% endif %}>Disable</button>
                                 </form>
                                 {% endif %}
                             </div>

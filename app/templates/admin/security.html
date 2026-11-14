@@ -97,6 +97,14 @@
                     <option value="info" {% if active_severity == 'info' %}selected{% endif %}>Info</option>
                 </select>
             </label>
+            <label for="security-status">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Account status</span>
+                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-status" name="status">
+                    <option value="" {% if not active_status %}selected{% endif %}>All accounts</option>
+                    <option value="enabled" {% if active_status == 'enabled' %}selected{% endif %}>Enabled</option>
+                    <option value="disabled" {% if active_status == 'disabled' %}selected{% endif %}>Disabled</option>
+                </select>
+            </label>
             <button class="h-9 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
             <a class="inline-flex h-9 items-center rounded-lg border border-cyan/15 px-3 text-[0.78rem] font-medium text-[#8FA9C6] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs') }}">Reset</a>
         </form>
@@ -185,7 +193,7 @@
                     <td class="px-5 py-12 text-center text-[0.82rem] text-[#6F87A6]" colspan="4">
                         {% if security_error %}
                         The security log could not be loaded. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.security_logs') }}">Try again</a>.
-                        {% elif search or active_type or active_severity %}
+                        {% elif search or active_type or active_severity or active_status %}
                         No events match your filters. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.security_logs') }}">Clear filters</a>.
                         {% else %}
                         No security activity recorded yet.
@@ -202,13 +210,13 @@
             {% if pages > 1 %}
             <div class="flex items-center gap-2">
                 {% if page > 1 %}
-                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, page=page - 1) }}">Previous</a>
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, status=active_status or None, page=page - 1) }}">Previous</a>
                 {% else %}
                 <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Previous</span>
                 {% endif %}
                 <span class="font-mono text-[0.68rem] text-[#6F87A6]">Page {{ page }} of {{ pages }}</span>
                 {% if page < pages %}
-                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, page=page + 1) }}">Next</a>
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, status=active_status or None, page=page + 1) }}">Next</a>
                 {% else %}
                 <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Next</span>
                 {% endif %}

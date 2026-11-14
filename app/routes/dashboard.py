@@ -110,7 +110,7 @@ def _log_audit(
 
 
 _USERS_PER_PAGE = 20
-_USER_STATUSES = ("all", "active", "archived")
+_USER_STATUSES = ("all", "enabled", "disabled")
 
 
 def _profile_search_text(profile: Profile, email: str = "") -> str:
@@ -274,6 +274,10 @@ def users():
     role = (request.args.get("role") or "").strip().lower()
     status = (request.args.get("status") or "all").strip().lower()
     search = (request.args.get("q") or "").strip()
+    if status == "active":
+        status = "enabled"
+    elif status == "archived":
+        status = "disabled"
     if role not in ROLES:
         role = None
     if status not in _USER_STATUSES:
@@ -314,9 +318,9 @@ def users():
     for profile in profiles:
         if role and profile.role != role:
             continue
-        if status == "active" and profile.is_archived:
+        if status == "enabled" and profile.is_archived:
             continue
-        if status == "archived" and not profile.is_archived:
+        if status == "disabled" and not profile.is_archived:
             continue
         email = emails.get(profile.id or "", "")
         if query and query not in _profile_search_text(profile, email):
@@ -747,6 +751,9 @@ def security_logs():
     severity = (request.args.get("severity") or "").strip().lower()
     if severity not in SECURITY_SEVERITIES:
         severity = None
+    account_status = (request.args.get("status") or "").strip().lower()
+    if account_status not in ("enabled", "disabled"):
+        account_status = None
     search = (request.args.get("q") or "").strip()
 
     try:
@@ -758,19 +765,6 @@ def security_logs():
     result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": 25}
     security_error = None
 
-    try:
-        result = security_event_page(
-            page=page,
-            per_page=25,
-            event_type=event_type,
-            severity=severity,
-            search=search or None,
-            client=client,
-        )
-    except SecurityStoreError as exc:
-        current_app.logger.warning("Could not load the security log: %s", exc)
-        security_error = str(exc)
-
     profiles = {}
     profile_by_email = {}
     try:
@@ -780,6 +774,36 @@ def security_logs():
         current_app.logger.warning(
             "Could not load the account directory for the security log", exc_info=True
         )
+
+    account_ids = None
+    if account_status is not None:
+        if not profiles:
+            account_status = None
+        else:
+            account_ids = [
+                profile_id
+                for profile_id, profile in profiles.items()
+                if profile_id
+                and (
+                    profile.is_archived
+                    if account_status == "disabled"
+                    else not profile.is_archived
+                )
+            ]
+
+    try:
+        result = security_event_page(
+            page=page,
+            per_page=25,
+            event_type=event_type,
+            severity=severity,
+            search=search or None,
+            account_ids=account_ids,
+            client=client,
+        )
+    except SecurityStoreError as exc:
+        current_app.logger.warning("Could not load the security log: %s", exc)
+        security_error = str(exc)
 
     try:
         emails = admin_user_emails(client=client)
@@ -825,6 +849,7 @@ def security_logs():
         search=search,
         active_type=event_type or "",
         active_severity=severity or "",
+        active_status=account_status or "",
         page=result["page"],
         pages=result["pages"],
         per_page=result["per_page"],
