@@ -40,7 +40,7 @@
     <span class="h-px flex-1 bg-cyan/10"></span>
 </div>
 
-<form class="space-y-4.5" method="post" action="{{ url_for('auth.login') }}" novalidate>
+<form class="space-y-4.5" method="post" action="{{ url_for('auth.login') }}" novalidate{% if cooldown_remaining and cooldown_remaining > 0 %} data-cooldown="{{ cooldown_remaining }}"{% endif %}>
     <div>
         <label class="field-label" for="email">Email</label>
         <input class="field-input" id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" value="{{ form.get('email', '') if form else '' }}" required>
@@ -67,8 +67,8 @@
         <a class="text-[0.76rem] text-cyan transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('auth.register') }}">Need an account?</a>
     </div>
 
-    <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.92rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">
-        Login
+    <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.92rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)]" type="submit"{% if cooldown_remaining and cooldown_remaining > 0 %} disabled{% endif %}>
+        <span aria-live="polite" data-login-label data-default-label="Login">{% if cooldown_remaining and cooldown_remaining > 0 %}Try again in {{ cooldown_remaining }}s{% else %}Login{% endif %}</span>
         <svg class="h-[18px] w-[18px]" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>

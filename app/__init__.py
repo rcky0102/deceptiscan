@@ -2,7 +2,7 @@ from datetime import timedelta
 import os
 
 from dotenv import load_dotenv
-from flask import Flask
+from flask import Flask, session
 
 load_dotenv()
 
@@ -36,5 +36,22 @@ def create_app(config_object=None):
     app.register_blueprint(address_bp)
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(profile_bp)
+
+    @app.context_processor
+    def inject_security_alerts():
+        user = session.get("user")
+        if not user or user.get("role") != "admin":
+            return {"security_alert_count": 0}
+
+        try:
+            from app.services.auth_service import supabase_for_session
+            from app.services.security_store import unread_alert_count
+
+            client = supabase_for_session(session)
+            return {
+                "security_alert_count": unread_alert_count(client=client)
+            }
+        except Exception:
+            return {"security_alert_count": 0}
 
     return app

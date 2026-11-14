@@ -30,6 +30,14 @@ from app.services.audit_store import (
     record_event,
 )
 from app.services.auth_service import supabase_for_session
+from app.services.security_store import (
+    EVENT_TYPES as SECURITY_EVENT_TYPES,
+    SEVERITIES as SECURITY_SEVERITIES,
+    SecurityStoreError,
+    mark_alerts_reviewed,
+    record_security_event,
+    security_event_page,
+)
 from app.services.system_health import collect_health
 from app.services.pdf_report import assessment_pdf, insights_pdf
 from app.services.scan_service import ScanError, scan_url
@@ -229,6 +237,13 @@ def _users_redirect():
     if target.startswith("/admin/users"):
         return redirect(target)
     return redirect(url_for("dashboard.users"))
+
+
+def _security_redirect():
+    target = (request.form.get("next") or request.args.get("next") or "").strip()
+    if target.startswith("/admin/security"):
+        return redirect(target)
+    return redirect(url_for("dashboard.security_logs"))
 
 
 def _admin_guard():
@@ -718,6 +733,245 @@ def audit_log():
         page_start=page_start,
         page_end=page_end,
     )
+
+
+@dashboard_bp.get("/admin/security")
+def security_logs():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    event_type = (request.args.get("type") or "").strip().lower()
+    if event_type not in SECURITY_EVENT_TYPES:
+        event_type = None
+    severity = (request.args.get("severity") or "").strip().lower()
+    if severity not in SECURITY_SEVERITIES:
+        severity = None
+    search = (request.args.get("q") or "").strip()
+
+    try:
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 1
+
+    client = _store_client()
+    result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": 25}
+    security_error = None
+
+    try:
+        result = security_event_page(
+            page=page,
+            per_page=25,
+            event_type=event_type,
+            severity=severity,
+            search=search or None,
+            client=client,
+        )
+    except SecurityStoreError as exc:
+        current_app.logger.warning("Could not load the security log: %s", exc)
+        security_error = str(exc)
+
+    profiles = {}
+    profile_by_email = {}
+    try:
+        directory = Profile.list_all(include_archived=True, client=client)
+        profiles = {profile.id: profile for profile in directory if profile.id}
+        emails = admin_user_emails(client=client)
+        for profile_id, email in emails.items():
+            profile = profiles.get(profile_id)
+            if profile is not None and email:
+                profile_by_email[email.strip().lower()] = profile
+    except Exception:
+        current_app.logger.warning(
+            "Could not load accounts for the security log", exc_info=True
+        )
+
+    rows = []
+    for event in result["items"]:
+        profile = profiles.get(event.get("user_id") or "")
+        if profile is None:
+            profile = profile_by_email.get((event.get("email") or "").lower())
+        rows.append({"event": event, "profile": profile})
+
+    page_start = (result["page"] - 1) * result["per_page"] + 1 if rows else 0
+    page_end = page_start + len(rows) - 1 if rows else 0
+
+    return render_template(
+        "admin/security.html",
+        user=user,
+        rows=rows,
+        security_error=security_error,
+        search=search,
+        active_type=event_type or "",
+        active_severity=severity or "",
+        page=result["page"],
+        pages=result["pages"],
+        per_page=result["per_page"],
+        total_events=result["total"],
+        page_start=page_start,
+        page_end=page_end,
+    )
+
+
+@dashboard_bp.post("/admin/security/acknowledge")
+def security_acknowledge():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    try:
+        reviewed = mark_alerts_reviewed(client=_store_client())
+    except SecurityStoreError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(
+            f"Marked {reviewed} security alert{'' if reviewed == 1 else 's'} as reviewed.",
+            "success",
+        )
+    return _security_redirect()
+
+
+@dashboard_bp.post("/admin/security/<user_id>/disable")
+def security_disable_user(user_id):
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    client = _store_client()
+    target, error = _target_profile(user_id, client)
+    if error:
+        flash(error, "error")
+        return _security_redirect()
+    if target is None:
+        flash("That user no longer exists.", "error")
+        return _security_redirect()
+    if target.id == user.get("id"):
+        flash("You cannot disable your own account.", "error")
+        return _security_redirect()
+    if target.is_archived:
+        flash("That account is already disabled.", "info")
+        return _security_redirect()
+
+    if target.role == "admin":
+        try:
+            profiles = Profile.list_all(include_archived=True, client=client)
+        except Exception:
+            profiles = []
+        if _active_admin_count(profiles) <= 1:
+            flash("At least one active administrator is required.", "error")
+            return _security_redirect()
+
+    try:
+        updated = Profile.update(target.id, is_archived=True, client=client)
+    except Exception as exc:
+        current_app.logger.warning(
+            "Could not disable profile %s: %s", target.id, exc
+        )
+        flash("The account could not be disabled. Please try again.", "error")
+        return _security_redirect()
+
+    emails = {}
+    try:
+        emails = admin_user_emails(client=client)
+    except Exception:
+        pass
+
+    email = emails.get(updated.id, "")
+    display_name = updated.full_name or email or "The account"
+    try:
+        record_security_event(
+            event_type="account_disabled",
+            severity="critical",
+            description=(
+                f"disabled {display_name}'s account from the security log."
+            ),
+            email=email or None,
+            user_id=updated.id,
+            metadata={"source": "security_logs"},
+            client=client,
+        )
+    except SecurityStoreError as exc:
+        current_app.logger.warning(
+            "Could not record the account disable event: %s", exc
+        )
+
+    _log_audit(
+        "disable_account",
+        "account",
+        f"disabled {display_name}'s account from the security log.",
+        target_id=updated.id,
+        target_name=display_name,
+        client=client,
+    )
+    flash(
+        f"{display_name} has been disabled and can no longer sign in.",
+        "success",
+    )
+    return _security_redirect()
+
+
+@dashboard_bp.post("/admin/security/<user_id>/enable")
+def security_enable_user(user_id):
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    client = _store_client()
+    target, error = _target_profile(user_id, client)
+    if error:
+        flash(error, "error")
+        return _security_redirect()
+    if target is None:
+        flash("That user no longer exists.", "error")
+        return _security_redirect()
+    if not target.is_archived:
+        flash("That account is already active.", "info")
+        return _security_redirect()
+
+    try:
+        updated = Profile.update(target.id, is_archived=False, client=client)
+    except Exception as exc:
+        current_app.logger.warning(
+            "Could not enable profile %s: %s", target.id, exc
+        )
+        flash("The account could not be enabled. Please try again.", "error")
+        return _security_redirect()
+
+    emails = {}
+    try:
+        emails = admin_user_emails(client=client)
+    except Exception:
+        pass
+
+    email = emails.get(updated.id, "")
+    display_name = updated.full_name or email or "The account"
+    try:
+        record_security_event(
+            event_type="account_enabled",
+            severity="info",
+            description=(
+                f"re-enabled {display_name}'s account from the security log."
+            ),
+            email=email or None,
+            user_id=updated.id,
+            metadata={"source": "security_logs"},
+            client=client,
+        )
+    except SecurityStoreError as exc:
+        current_app.logger.warning(
+            "Could not record the account enable event: %s", exc
+        )
+
+    _log_audit(
+        "enable_account",
+        "account",
+        f"re-enabled {display_name}'s account from the security log.",
+        target_id=updated.id,
+        target_name=display_name,
+        client=client,
+    )
+    flash(f"{display_name} has been enabled.", "success")
+    return _security_redirect()
 
 
 @dashboard_bp.get("/admin/system")

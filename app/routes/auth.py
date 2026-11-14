@@ -23,6 +23,11 @@ from app.services.auth_service import (
     start_google_oauth,
 )
 from app.services.profile_service import session_user, validate_profile_fields
+from app.services.security_store import (
+    check_login_cooldown,
+    record_failed_login,
+    record_login_success,
+)
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -62,6 +67,28 @@ def _store_auth_tokens(result):
         session["refresh_token"] = result.refresh_token
 
 
+def _client_ip():
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()[:64]
+    return (request.remote_addr or "")[:64]
+
+
+def _user_agent():
+    return (request.headers.get("User-Agent") or "")[:512]
+
+
+def _login_template(*, error=None, cooldown_remaining=0):
+    return render_template(
+        "auth/login.html",
+        error=error,
+        form=request.form,
+        registered=request.args.get("registered") == "1",
+        confirmation_required=request.args.get("confirm") == "1",
+        cooldown_remaining=cooldown_remaining,
+    )
+
+
 def _begin_mfa_challenge(result, *, remember):
     """Park the aal1 session until the authenticator code is verified."""
     session.clear()
@@ -93,11 +120,72 @@ def login():
         if not email or not password:
             error = "Enter your email and password."
         else:
+            cooldown = None
+            try:
+                cooldown = check_login_cooldown(email)
+            except Exception:
+                current_app.logger.warning(
+                    "Could not check the sign-in cooldown", exc_info=True
+                )
+
+            if cooldown and cooldown["locked"]:
+                return (
+                    _login_template(
+                        error=(
+                            "Too many failed sign-in attempts. "
+                            "Sign-in is temporarily paused."
+                        ),
+                        cooldown_remaining=cooldown["retry_after"],
+                    ),
+                    429,
+                )
+
             try:
                 result = authenticate_account(email=email, password=password)
             except AccountError as exc:
                 error = str(exc)
+                cooldown_remaining = 0
+                try:
+                    failure = record_failed_login(
+                        email=email,
+                        ip_address=_client_ip(),
+                        user_agent=_user_agent(),
+                    )
+                except Exception:
+                    current_app.logger.warning(
+                        "Could not record the failed sign-in", exc_info=True
+                    )
+                else:
+                    if failure["locked"]:
+                        cooldown_remaining = failure["retry_after"]
+                        error = (
+                            "Too many failed sign-in attempts. "
+                            "Sign-in is temporarily paused."
+                        )
+
+                if cooldown_remaining:
+                    return (
+                        _login_template(
+                            error=error,
+                            cooldown_remaining=cooldown_remaining,
+                        ),
+                        429,
+                    )
             else:
+                try:
+                    record_login_success(
+                        email=email,
+                        access_token=result.access_token,
+                        refresh_token=result.refresh_token,
+                        ip_address=_client_ip(),
+                        user_agent=_user_agent(),
+                    )
+                except Exception:
+                    current_app.logger.warning(
+                        "Could not clear the sign-in attempt counter",
+                        exc_info=True,
+                    )
+
                 if result.mfa_factor_id:
                     return _begin_mfa_challenge(
                         result,
@@ -109,13 +197,7 @@ def login():
                 session.permanent = bool(request.form.get("remember"))
                 return redirect(url_for(dashboard_endpoint(session["user"])))
 
-    return render_template(
-        "auth/login.html",
-        error=error,
-        form=request.form,
-        registered=request.args.get("registered") == "1",
-        confirmation_required=request.args.get("confirm") == "1",
-    )
+    return _login_template(error=error)
 
 
 @auth_bp.route("/register", methods=["GET", "POST"])

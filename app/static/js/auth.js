@@ -14,4 +14,40 @@
             button.setAttribute("aria-label", show ? "Hide password" : "Show password");
         });
     });
+
+    document.querySelectorAll("form[data-cooldown]").forEach((form) => {
+        const submit = form.querySelector('button[type="submit"]');
+        const label = form.querySelector("[data-login-label]");
+        const defaultLabel = label ? label.dataset.defaultLabel || "Login" : "Login";
+        let remaining = Number.parseInt(form.dataset.cooldown, 10);
+        let coolingDown = true;
+
+        if (!Number.isFinite(remaining) || remaining <= 0) return;
+        if (submit) submit.disabled = true;
+
+        form.addEventListener("submit", (event) => {
+            if (coolingDown) event.preventDefault();
+        });
+
+        const render = () => {
+            if (remaining <= 0) {
+                coolingDown = false;
+                form.removeAttribute("data-cooldown");
+                if (submit) {
+                    submit.disabled = false;
+                    submit.removeAttribute("title");
+                }
+                if (label) label.textContent = defaultLabel;
+                return;
+            }
+
+            if (label) label.textContent = `Try again in ${remaining}s`;
+            if (submit) submit.title = `Try again in ${remaining} second${remaining === 1 ? "" : "s"}`;
+
+            remaining -= 1;
+            window.setTimeout(render, 1000);
+        };
+
+        render();
+    });
 })();

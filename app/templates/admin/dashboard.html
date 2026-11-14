@@ -20,6 +20,15 @@
             <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.audit_log') }}">View audit log</a>
         </div>
     </div>
+    {% if security_alert_count %}
+    <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-high/25 bg-high/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFB3C2]" role="alert">
+        <span>
+            <strong class="font-semibold">{{ security_alert_count }} unreviewed security alert{{ '' if security_alert_count == 1 else 's' }}.</strong>
+            Failed sign-ins and lockouts need administrator review.
+        </span>
+        <a class="rounded-lg border border-high/30 bg-high/15 px-3 py-1.5 text-[0.72rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/25 hover:text-white" href="{{ url_for('dashboard.security_logs') }}">Review security logs</a>
+    </div>
+    {% endif %}
     {% if store_error %}
     <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
         <strong class="font-semibold">Assessment storage unavailable.</strong> {{ store_error }}

@@ -42,6 +42,7 @@
             {% set users_active = ep == 'dashboard.users' %}
             {% set system_active = ep == 'dashboard.system_health' %}
             {% set audit_active = ep == 'dashboard.audit_log' %}
+            {% set security_active = ep == 'dashboard.security_logs' %}
             {% set assessments_active = ep in ('dashboard.assessments', 'dashboard.admin_assessments') %}
             {% set insights_active = ep in ('dashboard.insights', 'dashboard.admin_insights') %}
             {% set scan_url = url_for('dashboard.admin_scan') if user.role == 'admin' else url_for('dashboard.scan') %}
@@ -103,6 +104,16 @@
                             <path d="M8.5 11h6M8.5 14h6M8.5 17h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
                         </svg>
                         <span class="sidebar-text">Audit log</span>
+                    </a>
+                    <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium {% if security_active %}{{ active_link }}{% else %}{{ idle_link }}{% endif %}" href="{{ url_for('dashboard.security_logs') }}" data-sidebar-link>
+                        <svg class="h-[18px] w-[18px]{% if security_active %} text-cyan{% endif %}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3.5 19 6v5.2c0 4.2-2.8 7.6-7 9.3-4.2-1.7-7-5.1-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                            <path d="M12 8.3v3.4M12 15.1v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                        </svg>
+                        <span class="sidebar-text">Security logs</span>
+                        {% if security_alert_count %}
+                        <span class="ml-auto rounded-full border border-high/30 bg-high/15 px-2 py-0.5 font-mono text-[0.6rem] font-semibold text-[#FFB3C2]">{{ security_alert_count }}</span>
+                        {% endif %}
                     </a>
                     {% endif %}
                 </div>
