@@ -7,19 +7,22 @@
 
     <div class="min-w-0">
         <p class="text-[0.6rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">{% if user.role == 'admin' %}Administration{% else %}Workspace{% endif %}</p>
-        <p class="truncate font-display text-[0.92rem] font-semibold text-[#EAF5FF]">{% if request.endpoint == 'dashboard.scan' %}New scan{% elif request.endpoint == 'dashboard.assessments' %}Recent assessments{% elif request.endpoint == 'dashboard.insights' %}Risk insights{% elif user.role == 'admin' %}Admin console{% else %}Threat overview{% endif %}</p>
+        <p class="truncate font-display text-[0.92rem] font-semibold text-[#EAF5FF]">{% if request.endpoint in ('dashboard.scan', 'dashboard.admin_scan') %}New scan{% elif request.endpoint in ('dashboard.assessments', 'dashboard.admin_assessments') %}Recent assessments{% elif request.endpoint in ('dashboard.insights', 'dashboard.admin_insights') %}Risk insights{% elif request.endpoint == 'dashboard.users' %}User management{% elif user.role == 'admin' %}Admin console{% else %}Threat overview{% endif %}</p>
     </div>
 
     <div class="ml-auto flex items-center gap-2 sm:gap-3">
-        {% if user.role == 'admin' %}
-        <label class="relative hidden sm:block" for="user-search">
-            <span class="sr-only">Search users</span>
-            <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5E7593]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/>
-                <path d="m15.4 15.4 4.1 4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-            <input class="h-9 w-44 rounded-lg border border-cyan/10 bg-[#061125]/60 pr-3 pl-9 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15 lg:w-56" id="user-search" type="search" placeholder="Search users" autocomplete="off">
-        </label>
+        {% set admin_assessment_view = user.role == 'admin' and request.endpoint in ('dashboard.admin_assessments', 'dashboard.admin_insights') %}
+        {% if user.role == 'admin' and not admin_assessment_view %}
+        <form class="relative hidden sm:block" method="get" action="{{ url_for('dashboard.users') }}" role="search">
+            <label class="relative block" for="user-search">
+                <span class="sr-only">Search users</span>
+                <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#5E7593]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.6"/>
+                    <path d="m15.4 15.4 4.1 4.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                <input class="h-9 w-44 rounded-lg border border-cyan/10 bg-[#061125]/60 pr-3 pl-9 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15 lg:w-56" id="user-search" name="q" type="search" value="{{ request.args.get('q', '') if request.endpoint == 'dashboard.users' else '' }}" placeholder="Search users" autocomplete="off">
+            </label>
+        </form>
         {% else %}
         <label class="relative hidden sm:block" for="assessment-search">
             <span class="sr-only">Search assessments</span>

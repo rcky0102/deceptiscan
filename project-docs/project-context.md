@@ -52,6 +52,7 @@ deceptiscan/
 │   │   ├── psgc.py              # cached Philippine address lookups
 │   │   ├── scan_service.py      # URL scan engine (DNS/HTTP/VirusTotal)
 │   │   ├── assessment_store.py  # Supabase assessment history + stats
+│   │   ├── audit_store.py       # Supabase admin audit trail
 │   │   └── pdf_report.py        # ReportLab PDF generation
 │   ├── static/
 │   │   ├── css/{output.css, sidebar.css}
@@ -64,7 +65,7 @@ deceptiscan/
 │       ├── components/{navbar,footer,dashboard_topbar,sidebar}.html
 │       ├── pages/home.html
 │       ├── auth/{login,register,complete_profile,_google_button}.html
-│       ├── admin/dashboard.html
+│       ├── admin/{dashboard,users,scan,assessments,insights}.html
 │       ├── analyst/{dashboard,scan,assessments,insights}.html
 │       └── profile/edit.html
 ├── instance/                  # SQLite assessment DB (gitignored)
@@ -73,7 +74,9 @@ deceptiscan/
 │   └── migrations/
 │       ├── 20261107070002_create_profiles.sql
 │       ├── 20261107070003_create_profile_on_signup.sql
-│       └── 20261107070004_create_assessments.sql
+│       ├── 20261107070004_create_assessments.sql
+│       ├── 20261114000001_admin_user_emails.sql
+│       └── 20261114000002_create_audit_logs.sql
 ├── project-docs/              # this documentation set
 ├── app.py / run.py            # entry points
 ├── config.py                  # Flask Config object
@@ -104,7 +107,23 @@ deceptiscan/
 - **Profile model** — `app/models/profile.py` is a thin domain object around the
   `public.profiles` table with validation, `create/get/list_all/update/save`,
   hard-delete, and archive/restore helpers. Database RLS and triggers remain the
-  source of truth for authorization.
+  source of truth for authorization. Login emails stay in `auth.users` and are
+  read through the admin-only `admin_user_emails()` RPC (no duplication).
+- **Admin user management** — `app/routes/dashboard.py` exposes `/admin/users`
+  plus role/archive/restore POST endpoints. The directory loads all profiles
+  through the admin's session client, joins login emails from `auth.users` and
+  per-user assessment counts, and applies server-side search, role/status
+  filters, and pagination. Guard rails block self role changes, self-archiving,
+  and removing the last active admin.
+- **Admin audit log** — `/admin/audit` renders the `public.audit_logs` trail
+  with server-side search, category filters, and pagination through
+  `app/services/audit_store.py`. The admin overview shows a recent-event panel
+  with a shortcut to the full log.
+- **Admin analysis views** — admins have dedicated `/admin/scan`,
+  `/admin/assessments`, and `/admin/insights` pages with templates under
+  `app/templates/admin/`. They reuse the scan engine and aggregate workspace
+  data; the assessment history also resolves each row's owner from profiles and
+  mirrored auth emails.
 - **PSGC service** — `app/services/psgc.py` proxies the public PSGC API
   (`https://psgc.gitlab.io/api`) with an in-memory TTL cache for cascading
   region → province → city → barangay selects.
@@ -120,6 +139,11 @@ deceptiscan/
   powers the Overview metrics, Recent Assessments list, Risk Insights
   aggregates, and PDF exports. Admins can aggregate across all users. Apply
   `supabase/migrations/20261107070004_create_assessments.sql` before first use.
+- **Audit store** — `app/services/audit_store.py` appends role, account,
+  assessment, export, and system events to `public.audit_logs`. Writes use the
+  signed-in user's session; only active administrators can read the trail.
+  Apply `supabase/migrations/20261114000002_create_audit_logs.sql` before
+  first use.
 - **PDF reports** — `app/services/pdf_report.py` builds assessment and insights
   PDFs with ReportLab (Arial/DejaVu when available, Helvetica fallback).
 
@@ -139,14 +163,22 @@ deceptiscan/
 | GET | `/address/cities` | `address.cities` | PSGC cities/municipalities |
 | GET | `/address/barangays` | `address.barangays` | PSGC barangays |
 | GET | `/dashboard` | `dashboard.index` | Redirect by role |
-| GET | `/scan` | `dashboard.scan` | New Scan page (any signed-in user) |
+| GET | `/scan` | `dashboard.scan` | Analyst New Scan page (admins redirect to `/admin/scan`) |
 | POST | `/scan/analyze` | `dashboard.analyze_scan` | Run and persist a URL scan, returns JSON |
 | GET | `/analyst/dashboard` | `dashboard.analyst` | Overview with live metrics (admins redirected) |
-| GET | `/analyst/assessments` | `dashboard.assessments` | Assessment history with risk filters |
-| GET | `/analyst/insights` | `dashboard.insights` | Aggregated risk insights |
+| GET | `/analyst/assessments` | `dashboard.assessments` | Analyst assessment history with risk filters (admins redirected) |
+| GET | `/analyst/insights` | `dashboard.insights` | Analyst risk insights (admins redirected) |
+| GET | `/admin/dashboard` | `dashboard.admin` | Admin console (analysts redirected) |
+| GET | `/admin/scan` | `dashboard.admin_scan` | Admin New Scan page with recent workspace scans |
+| GET | `/admin/assessments` | `dashboard.admin_assessments` | Workspace-wide assessment history with owners |
+| GET | `/admin/insights` | `dashboard.admin_insights` | Workspace-wide risk insights |
+| GET | `/admin/audit` | `dashboard.audit_log` | Audit trail with search/filter/pagination |
 | GET | `/assessments/<id>/export.pdf` | `dashboard.assessment_export` | PDF report for one assessment |
 | GET | `/insights/export.pdf` | `dashboard.insights_export` | PDF risk insights report |
-| GET | `/admin/dashboard` | `dashboard.admin` | Admin console (analysts redirected) |
+| GET | `/admin/users` | `dashboard.users` | Live user directory with search/filter/pagination |
+| POST | `/admin/users/<id>/role` | `dashboard.update_user_role` | Change a user's role |
+| POST | `/admin/users/<id>/archive` | `dashboard.archive_user` | Archive (soft-delete) an account |
+| POST | `/admin/users/<id>/restore` | `dashboard.restore_user` | Restore an archived account |
 | GET/POST | `/profile/` | `profile.edit` / `profile.save` | View/update own profile |
 
 ## Data Model (`public.profiles`)
@@ -156,6 +188,11 @@ One row per authenticated user, keyed to `auth.users.id`.
 Key columns: `id`, `role` (`analyst` | `admin`), `first_name`, `middle_name`,
 `last_name`, `contact`, `region`, `province`, `city`, `barangay`,
 `street_address`, `is_archived`, `created_at`.
+
+Login emails are not duplicated here. The admin directory reads them from
+`auth.users` through `public.admin_user_emails()`
+(`20261114000001_admin_user_emails.sql`), a `SECURITY DEFINER` function that
+returns rows only to active administrators.
 
 Security enforced in `20261107070002_create_profiles.sql`:
 

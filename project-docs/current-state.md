@@ -1,6 +1,6 @@
 # DeceptiScan — Current State
 
-_Last updated: 2026-11-07 (branch: `rocky`)_
+_Last updated: 2026-11-14 (branch: `rocky`)_
 
 ## Summary
 
@@ -41,11 +41,51 @@ VirusTotal intelligence.
 - Responsive, collapsible sidebar with desktop rail mode and mobile drawer,
   persisted in `localStorage`.
 - A single global sidebar (`components/sidebar.html`) is shared by both roles
-  with active-state highlighting. Common links: Overview, New scan, Back to
-  site. Role-specific:
+  with active-state highlighting. Common links: Overview, New scan, Recent
+  assessments, Risk insights, Back to site. Role-specific:
   - Admin: User management, System health, Audit log.
-  - Analyst: Recent assessments, Risk insights.
+  - Analyst: no extra admin console links.
 - Top bar with contextual titles/search, user menu, and logout dialog.
+
+### Admin Analysis Views
+- Dedicated admin templates under `app/templates/admin/` for New scan, Recent
+  assessments, and Risk insights.
+- `/admin/scan` runs the same scan engine and lists the latest workspace scans.
+- `/admin/assessments` shows every user's assessments with an owner column,
+  risk filters, the top-bar search, and PDF exports.
+- `/admin/insights` aggregates workspace-wide risk distribution, 7-day activity,
+  VirusTotal flags, and top signals with a PDF export.
+- Analyst URLs redirect admins to the matching `/admin/*` pages (and vice
+  versa), keeping each role on its own template set.
+
+### Admin User Management
+- `/admin/users` lists every profile (active and archived) from
+  `public.profiles`, including email, role, status, join date, scan count, and
+  last scan activity.
+- Server-side search (name, email, contact, role), role filter, status filter,
+  and pagination.
+- Admins can promote/demote analysts and archive or restore accounts. Actions
+  are persisted through the admin's session-scoped Supabase client, so RLS and
+  the privilege-guard trigger still apply.
+- Guard rails prevent self role changes, self-archiving, and removing the last
+  active administrator.
+- The admin overview now shows live user/analyst totals, recent accounts, and a
+  link to the full directory.
+- Login emails are read from `auth.users` through the admin-only
+  `admin_user_emails()` RPC (migration
+  `20261114000001_admin_user_emails.sql`), so they are not duplicated in
+  `profiles`.
+
+### Admin Audit Log
+- Administrative activity is recorded to `public.audit_logs` (migration
+  `20261114000002_create_audit_logs.sql`): role changes, archive/restore,
+  scans, and PDF exports.
+- The admin overview audit panel renders recent events from the table, with
+  live category badges, timestamps, and an empty/error state.
+- The full audit trail lives at `/admin/audit` with search, category filters,
+  and pagination; the sidebar Audit log link opens it.
+- RLS lets only active administrators read the trail; authenticated users can
+  append events for their own activity.
 
 ### Analyst Overview (live)
 - Metrics, risk distribution, recent assessments, and top signal categories are
@@ -84,8 +124,8 @@ VirusTotal intelligence.
 
 ## Demo / Static Content (Not Yet Backed by Data)
 
-- Admin dashboard metrics, "User management", "System health", and "Audit log"
-  remain hard-coded sample values.
+- Admin "System health" remains hard-coded sample values. The user directory,
+  actions, and audit log are live.
 - Landing page scan produces a client-side preview only; results are not
   persisted or sent to a backend (use the signed-in New Scan page for real,
   stored scans).
@@ -94,7 +134,9 @@ VirusTotal intelligence.
 
 - **Supabase migration required** — assessment pages need the
   `public.assessments` migration applied and a valid user session (tokens) so
-  RLS allows reads/writes.
+  RLS allows reads/writes. The admin directory also needs
+  `20261114000001_admin_user_emails.sql` for login emails, and the audit panel
+  needs `20261114000002_create_audit_logs.sql`.
 - **VirusTotal key** — lookups are skipped unless `VIRUSTOTAL_API_KEY` is set.
 - **SSRF** — the scan API blocks private/loopback/reserved targets and validates
   redirects; review if you deploy behind unusual network topologies.
@@ -103,8 +145,6 @@ VirusTotal intelligence.
 - **Rate limiting** — no protection on auth or address endpoints.
 - **Pending OAuth storage** — `_pending_oauth` is an in-process dict; it will not
   survive multiple workers or process restarts.
-- **Admin functions** — role changes, archive/restore, and user management are
-  available in the model/DB but not exposed in the UI.
 - **Dashboard anchors** — role-specific anchors assume the matching dashboard
   sections exist; keep section IDs in sync when changing layouts.
 - **Encoding** — some template titles/comments display UTF-8 dash characters
@@ -112,6 +152,15 @@ VirusTotal intelligence.
 
 ## Recent Changes (Uncommitted)
 
+- Admin user management at `/admin/users`: live directory, search, filters,
+  pagination, role changes, archiving, and restoring.
+- Admin overview metrics and recent user table now read live data.
+- Admin-only `admin_user_emails()` RPC so the directory reads login emails from
+  `auth.users` without duplicating them in `profiles`.
+- Admin audit trail in `public.audit_logs`; the overview audit panel now reads
+  live role changes, archive/restore, scans, and exports.
+- Dedicated `/admin/audit` page with search, category filters, and pagination.
+- Admin sidebar now places User management directly after Overview.
 - Global sidebar consolidation with active states per page.
 - New Scan page backed by the Python scan API, with persisted results.
 - Live Overview, Recent Assessments, and Risk Insights pages for analysts.
@@ -120,15 +169,13 @@ VirusTotal intelligence.
 
 ## Suggested Next Steps
 
-1. Wire the admin user directory to the `Profile` model (list, search, role
-   change, archive/restore).
-2. Apply the assessments migration in each Supabase environment
-   (`supabase db push` or the SQL editor).
-3. Add a test suite (pytest + Flask test client) covering auth, RBAC, profile,
-   scans, assessments, and PDF export.
-4. Add CSRF protection (Flask-WTF) to all state-changing forms.
-5. Move pending OAuth state to a durable/shared store (e.g., Redis or a signed
+1. Apply the audit-log, assessments, and admin-user-emails migrations in each
+   Supabase environment (`supabase db push` or the SQL editor).
+2. Add a test suite (pytest + Flask test client) covering auth, RBAC, profile,
+   admin user management, audits, scans, assessments, and PDF export.
+3. Add CSRF protection (Flask-WTF) to all state-changing forms.
+4. Move pending OAuth state to a durable/shared store (e.g., Redis or a signed
    token) for multi-worker deployments.
-6. Add rate limiting and security headers.
-7. Document Supabase email/SMTP and OAuth redirect configuration for each
+5. Add rate limiting and security headers.
+6. Document Supabase email/SMTP and OAuth redirect configuration for each
    environment.

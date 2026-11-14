@@ -1,0 +1,212 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}User management — DeceptiScan{% endblock %}
+
+{% block content %}
+{% set flash_styles = {
+    'success': 'border-low/25 bg-low/[0.08] text-[#9CF4D2]',
+    'error': 'border-high/25 bg-high/[0.08] text-[#FFB3C2]',
+    'info': 'border-cyan/25 bg-cyan/[0.08] text-[#9DDEF6]',
+    'message': 'border-cyan/25 bg-cyan/[0.08] text-[#9DDEF6]'
+} %}
+<div class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 pt-1" id="users-overview">
+        <div>
+            <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Administration</p>
+            <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">User management.</h1>
+            <p class="mt-2 max-w-[640px] text-[0.88rem] leading-[1.6] text-muted">Review every account, adjust roles, and archive or restore access. Changes take effect immediately.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.admin') }}">Back to overview</a>
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 py-2.5 text-[0.82rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" href="{{ url_for('dashboard.admin_scan') }}">New scan</a>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="space-y-2" role="status" aria-live="polite">
+        {% for category, message in messages %}
+        <div class="rounded-2xl border px-5 py-3 text-[0.8rem] {{ flash_styles.get(category, flash_styles['info']) }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% if store_error %}
+    <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
+        <strong class="font-semibold">User directory unavailable.</strong> {{ store_error }}
+    </div>
+    {% endif %}
+
+    {% if email_error %}
+    <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
+        <strong class="font-semibold">Emails unavailable.</strong> {{ email_error }}
+    </div>
+    {% endif %}
+
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Total users</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#F2FAFF]">{{ metrics.total }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">{{ metrics.archived }} archived account{{ '' if metrics.archived == 1 else 's' }}</p>
+        </article>
+        <article class="rounded-2xl border border-medium/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Administrators</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFD79A]">{{ metrics.admins }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Active elevated access</p>
+        </article>
+        <article class="rounded-2xl border border-cyan/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Analysts</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#9DDEF6]">{{ metrics.analysts }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Active squad accounts</p>
+        </article>
+        <article class="rounded-2xl border border-high/20 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Archived</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFB3C2]">{{ metrics.archived }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Sign-in disabled</p>
+        </article>
+    </div>
+
+    <section class="overflow-hidden rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/30 to-[#061124]/60" aria-labelledby="directory-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan/10 px-5 py-4">
+            <div>
+                <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="directory-title">Workspace directory</h2>
+                <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Search by name, email, contact, or role</p>
+            </div>
+            <span class="rounded-full border border-cyan/15 bg-azure/10 px-3 py-1.5 font-mono text-[0.64rem] text-[#8FE9FF]">{{ total_filtered }} USER{{ '' if total_filtered == 1 else 'S' }}</span>
+        </div>
+
+        <form class="flex flex-wrap items-end gap-2 border-b border-cyan/[0.08] px-5 py-4" method="get" action="{{ url_for('dashboard.users') }}" role="search">
+            <label class="min-w-[180px] flex-1" for="user-directory-search">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Search</span>
+                <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="user-directory-search" name="q" type="search" value="{{ search }}" placeholder="Name, email, contact…" autocomplete="off">
+            </label>
+            <label for="user-directory-role">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Role</span>
+                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="user-directory-role" name="role">
+                    <option value="" {% if not active_role %}selected{% endif %}>All roles</option>
+                    <option value="analyst" {% if active_role == 'analyst' %}selected{% endif %}>Analyst</option>
+                    <option value="admin" {% if active_role == 'admin' %}selected{% endif %}>Administrator</option>
+                </select>
+            </label>
+            <label for="user-directory-status">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Status</span>
+                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="user-directory-status" name="status">
+                    <option value="all" {% if active_status == 'all' %}selected{% endif %}>All statuses</option>
+                    <option value="active" {% if active_status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="archived" {% if active_status == 'archived' %}selected{% endif %}>Archived</option>
+                </select>
+            </label>
+            <button class="h-9 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
+            <a class="inline-flex h-9 items-center rounded-lg border border-cyan/15 px-3 text-[0.78rem] font-medium text-[#8FA9C6] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.users') }}">Reset</a>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[900px] text-left">
+                <thead>
+                    <tr class="border-b border-cyan/[0.08] text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">
+                        <th class="px-5 py-3 font-semibold" scope="col">User</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Role</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Status</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Joined</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Scans</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Last scan</th>
+                        <th class="px-5 py-3 text-right font-semibold" scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-cyan/[0.06]" id="user-rows">
+                    {% for row in rows %}
+                    {% set profile = row.profile %}
+                    {% set avatar = ((profile.first_name or '')[:1] ~ (profile.last_name or '')[:1])|upper or 'DS' %}
+                    {% set is_self = profile.id == is_self_id %}
+                    <tr class="transition-colors hover:bg-azure/[0.06]" data-search="{{ (profile.full_name ~ ' ' ~ (row.email or '') ~ ' ' ~ (profile.contact or '') ~ ' ' ~ profile.role)|lower }}">
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center gap-2.5">
+                                <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.6rem] font-bold text-[#B9EEFF]">{{ avatar }}</span>
+                                <div class="min-w-0">
+                                    <p class="truncate text-[0.8rem] font-medium text-[#EAF5FF]">{{ profile.full_name or 'Unnamed user' }}{% if is_self %} <span class="text-[0.62rem] font-normal text-[#6F87A6]">(you)</span>{% endif %}</p>
+                                    <p class="truncate text-[0.68rem] text-[#6F87A6]">{{ row.email or 'No email on file' }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            {% if profile.role == 'admin' %}
+                            <span class="rounded-full border border-medium/30 bg-medium/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#FFD79A] uppercase">Admin</span>
+                            {% else %}
+                            <span class="rounded-full border border-cyan/25 bg-cyan/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#9DDEF6] uppercase">Analyst</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3.5">
+                            {% if profile.is_archived %}
+                            <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#FFB3C2]"><span class="h-1.5 w-1.5 rounded-full bg-high"></span>Archived</span>
+                            {% else %}
+                            <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">
+                            {% if profile.created_at and profile.created_at.strftime %}{{ profile.created_at.strftime('%b %d, %Y') }}{% else %}—{% endif %}
+                        </td>
+                        <td class="px-4 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">{{ row.scan_count }}</td>
+                        <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">
+                            {% if row.last_scan %}{{ row.last_scan[:16].replace('T', ' ') }}{% else %}—{% endif %}
+                        </td>
+                        <td class="px-5 py-3.5">
+                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                <form class="flex items-center gap-1.5" method="post" action="{{ url_for('dashboard.update_user_role', user_id=profile.id) }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                    <label class="sr-only" for="role-{{ profile.id }}">Role for {{ profile.full_name or row.email or 'user' }}</label>
+                                    <select class="h-8 rounded-lg border border-cyan/10 bg-[#061125]/60 px-2 text-[0.72rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15 disabled:cursor-not-allowed disabled:opacity-50" id="role-{{ profile.id }}" name="role" {% if is_self %}disabled title="You cannot change your own role"{% endif %}>
+                                        <option value="analyst" {% if profile.role == 'analyst' %}selected{% endif %}>Analyst</option>
+                                        <option value="admin" {% if profile.role == 'admin' %}selected{% endif %}>Admin</option>
+                                    </select>
+                                    <button class="h-8 rounded-lg border border-cyan/15 bg-azure/10 px-2.5 text-[0.68rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled{% endif %}>Save</button>
+                                </form>
+                                {% if profile.is_archived %}
+                                <form method="post" action="{{ url_for('dashboard.restore_user', user_id=profile.id) }}">
+                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                    <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low" type="submit">Restore</button>
+                                </form>
+                                {% else %}
+                                <form method="post" action="{{ url_for('dashboard.archive_user', user_id=profile.id) }}" data-confirm="Archive {{ profile.full_name or row.email or 'this user' }}? They will be unable to sign in.">
+                                    <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
+                                    <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled title="You cannot archive your own account"{% endif %}>Archive</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="{% if rows %}hidden{% endif %}" id="empty-user-row">
+                        <td class="px-5 py-12 text-center text-[0.82rem] text-[#6F87A6]" colspan="7">
+                            No users match your filters. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.users') }}">Clear filters</a>.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_filtered %}
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-cyan/10 px-5 py-3.5">
+            <p class="text-[0.72rem] text-[#6F87A6]">Showing {{ page_start }}–{{ page_end }} of {{ total_filtered }} user{{ '' if total_filtered == 1 else 's' }}</p>
+            {% if pages > 1 %}
+            <div class="flex items-center gap-2">
+                {% if page > 1 %}
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.users', q=search or None, role=active_role or None, status=active_status, page=page - 1) }}">Previous</a>
+                {% else %}
+                <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Previous</span>
+                {% endif %}
+                <span class="font-mono text-[0.68rem] text-[#6F87A6]">Page {{ page }} of {{ pages }}</span>
+                {% if page < pages %}
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.users', q=search or None, role=active_role or None, status=active_status, page=page + 1) }}">Next</a>
+                {% else %}
+                <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Next</span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

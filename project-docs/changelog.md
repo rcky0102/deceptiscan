@@ -6,6 +6,27 @@ lightweight, commit-oriented history rather than strict semantic versioning.
 ## Unreleased (branch `rocky`)
 
 ### Added
+- Admin analysis templates (`app/templates/admin/scan.html`,
+  `assessments.html`, `insights.html`) with dedicated `/admin/scan`,
+  `/admin/assessments`, and `/admin/insights` routes.
+- Admin assessment history column showing each scan's owner (resolved from
+  profiles and auth emails).
+- Admin New Scan page lists the latest workspace scans.
+- Admin user management at `/admin/users` with a live directory backed by the
+  `Profile` model: server-side search, role/status filters, pagination, role
+  changes, and archive/restore actions.
+- Guard rails for admin actions (no self role changes, no self-archiving, and
+  at least one active administrator must remain).
+- Admin-only `admin_user_emails()` RPC
+  (`20261114000001_admin_user_emails.sql`) that reads login emails from
+  `auth.users` for the directory without duplicating them in `profiles`.
+- Admin audit trail backed by `public.audit_logs`
+  (`20261114000002_create_audit_logs.sql`) with RLS read access for active
+  administrators. Role changes, archive/restore actions, scans, and PDF exports
+  are recorded automatically.
+- Dedicated `/admin/audit` page with search, category filters, and pagination;
+  the sidebar Audit log link and dashboard shortcuts open it.
+- Per-user assessment counts and latest scan activity for the directory.
 - New Scan page (`app/templates/analyst/scan.html`) reachable from the global
   sidebar at `/scan`.
 - Server-side scan service (`app/services/scan_service.py`) using `urllib.parse`,
@@ -25,6 +46,16 @@ lightweight, commit-oriented history rather than strict semantic versioning.
 - New dependencies: `tldextract`, `dnspython`, `requests`, and `reportlab`.
 
 ### Changed
+- Admin navigation now includes Recent assessments and Risk insights, with
+  role-specific sidebar links and active states.
+- Admins are redirected from `/scan`, `/analyst/assessments`, and
+  `/analyst/insights` to the corresponding admin pages.
+- Admin overview now shows live user/analyst totals, high-risk scan counts, and
+  the newest workspace accounts instead of hard-coded demo data.
+- Admin overview audit panel now renders live events from `public.audit_logs`
+  instead of sample rows.
+- Sidebar "User management" now opens the dedicated directory page, sits
+  directly after Overview, and the top-bar admin search submits to it.
 - Consolidated the admin and analyst sidebars into a single global component
   (`app/templates/components/sidebar.html`) with per-page active states.
 - `layouts/dashboard.html` now includes the shared sidebar instead of branching

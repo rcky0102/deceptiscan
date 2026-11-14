@@ -215,4 +215,18 @@
 
     bindFilter("assessment-search", "#assessment-rows tr[data-search]", "empty-row");
     bindFilter("user-search", "#user-rows tr[data-search]", "empty-user-row");
+    bindFilter(
+        "user-directory-search",
+        "#user-rows tr[data-search]",
+        "empty-user-row"
+    );
+
+    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            const message = form.getAttribute("data-confirm");
+            if (message && !window.confirm(message)) {
+                event.preventDefault();
+            }
+        });
+    });
 })();

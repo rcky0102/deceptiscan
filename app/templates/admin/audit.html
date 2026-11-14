@@ -1,0 +1,141 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Audit log — DeceptiScan{% endblock %}
+
+{% block content %}
+{% set audit_styles = {
+    'role': {'dot': 'bg-medium', 'chip': 'border-medium/25 bg-medium/10 text-[#FFD79A]', 'label': 'Role change'},
+    'account': {'dot': 'bg-high', 'chip': 'border-high/25 bg-high/10 text-[#FFB3C2]', 'label': 'Account'},
+    'assessment': {'dot': 'bg-cyan', 'chip': 'border-cyan/25 bg-cyan/10 text-[#9DDEF6]', 'label': 'Assessment'},
+    'export': {'dot': 'bg-low', 'chip': 'border-low/25 bg-low/10 text-[#9CF4D2]', 'label': 'Export'},
+    'system': {'dot': 'bg-cyan', 'chip': 'border-cyan/15 bg-azure/10 text-[#8FA9C6]', 'label': 'System'}
+} %}
+{% set category_labels = {
+    'role': 'Role changes',
+    'account': 'Accounts',
+    'assessment': 'Assessments',
+    'export': 'Exports',
+    'system': 'System'
+} %}
+<div class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 pt-1" id="audit-overview">
+        <div>
+            <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Administration</p>
+            <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">Audit log.</h1>
+            <p class="mt-2 max-w-[680px] text-[0.88rem] leading-[1.6] text-muted">Review every recorded role change, account action, assessment, and export across the workspace. Entries are append-only.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.admin') }}">Back to overview</a>
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/15 bg-white/[0.025] px-4 py-2.5 text-[0.82rem] font-semibold text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="{{ url_for('dashboard.users') }}">User directory</a>
+        </div>
+    </div>
+
+    {% if audit_error %}
+    <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
+        <strong class="font-semibold">Audit log unavailable.</strong> {{ audit_error }}
+    </div>
+    {% endif %}
+
+    <section class="overflow-hidden rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/30 to-[#061124]/60" aria-labelledby="audit-trail-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan/10 px-5 py-4">
+            <div>
+                <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="audit-trail-title">Activity trail</h2>
+                <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Newest events first · {{ per_page }} per page</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-low/25 bg-low/10 px-3 py-1.5 font-mono text-[0.64rem] text-[#9CF4D2]">
+                <span class="h-1.5 w-1.5 rounded-full bg-low" aria-hidden="true"></span>
+                {{ total_events }} EVENT{{ '' if total_events == 1 else 'S' }}
+            </span>
+        </div>
+
+        <form class="flex flex-wrap items-end gap-2 border-b border-cyan/[0.08] px-5 py-4" method="get" action="{{ url_for('dashboard.audit_log') }}" role="search">
+            <label class="min-w-[180px] flex-1" for="audit-search">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Search</span>
+                <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-search" name="q" type="search" value="{{ search }}" placeholder="Actor, action, description, or target…" autocomplete="off">
+            </label>
+            <label for="audit-category">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Category</span>
+                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-category" name="category">
+                    <option value="" {% if not active_category %}selected{% endif %}>All activity</option>
+                    {% for value, label in category_labels.items() %}
+                    <option value="{{ value }}" {% if active_category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="h-9 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
+            <a class="inline-flex h-9 items-center rounded-lg border border-cyan/15 px-3 text-[0.78rem] font-medium text-[#8FA9C6] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log') }}">Reset</a>
+        </form>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[760px] text-left">
+                <thead>
+                    <tr class="border-b border-cyan/[0.08] text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">
+                        <th class="px-5 py-3 font-semibold" scope="col">Event</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Category</th>
+                        <th class="px-4 py-3 font-semibold" scope="col">Target</th>
+                        <th class="px-5 py-3 font-semibold" scope="col">When</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-cyan/[0.06]">
+                    {% for event in audit_events %}
+                    {% set style = audit_styles.get(event.category, audit_styles['system']) %}
+                    <tr class="transition-colors hover:bg-azure/[0.06]">
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-start gap-2.5">
+                                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full {{ style.dot }}" aria-hidden="true"></span>
+                                <div class="min-w-0">
+                                    <p class="text-[0.8rem] leading-[1.5] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">{{ event.actor_name }}</strong> {{ event.description }}</p>
+                                    <p class="mt-0.5 font-mono text-[0.62rem] text-[#5F7897]">{{ event.action }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <span class="rounded-md border px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] uppercase {{ style.chip }}">{{ style.label }}</span>
+                        </td>
+                        <td class="px-4 py-3.5 text-[0.72rem] text-[#8FA9C6]">
+                            {% if event.target_name %}<span class="font-mono text-[0.7rem]">{{ event.target_name }}</span>{% else %}—{% endif %}
+                        </td>
+                        <td class="px-5 py-3.5 whitespace-nowrap text-[0.72rem] text-[#6F87A6]">
+                            {% if event.created_at %}{{ event.created_at[:16].replace('T', ' ') }}{% else %}—{% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td class="px-5 py-12 text-center text-[0.82rem] text-[#6F87A6]" colspan="4">
+                            {% if audit_error %}
+                            The audit trail could not be loaded. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.audit_log') }}">Try again</a>.
+                            {% elif search or active_category %}
+                            No events match your filters. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.audit_log') }}">Clear filters</a>.
+                            {% else %}
+                            No audit activity recorded yet.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if total_events %}
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-cyan/10 px-5 py-3.5">
+            <p class="text-[0.72rem] text-[#6F87A6]">Showing {{ page_start }}–{{ page_end }} of {{ total_events }} event{{ '' if total_events == 1 else 's' }}</p>
+            {% if pages > 1 %}
+            <div class="flex items-center gap-2">
+                {% if page > 1 %}
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log', q=search or None, category=active_category or None, page=page - 1) }}">Previous</a>
+                {% else %}
+                <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Previous</span>
+                {% endif %}
+                <span class="font-mono text-[0.68rem] text-[#6F87A6]">Page {{ page }} of {{ pages }}</span>
+                {% if page < pages %}
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log', q=search or None, category=active_category or None, page=page + 1) }}">Next</a>
+                {% else %}
+                <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Next</span>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

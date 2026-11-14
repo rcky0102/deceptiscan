@@ -30,6 +30,7 @@ __all__ = [
     "get_assessment",
     "delete_assessment",
     "assessment_stats",
+    "assessment_counts_by_user",
 ]
 
 TABLE = "assessments"
@@ -210,6 +211,39 @@ def delete_assessment(
         raise AssessmentStoreError(_friendly_error(exc)) from exc
 
     return bool(response.data)
+
+
+def assessment_counts_by_user(
+    *, client: Client | None = None, limit: int = 5000
+) -> dict[str, dict[str, Any]]:
+    """Return per-user assessment counts and latest activity.
+
+    The caller should pass an admin's session client; row level security then
+    scopes the aggregate to every user for an admin. Keyed by ``user_id``.
+    """
+    try:
+        response = (
+            _client(client)
+            .table(TABLE)
+            .select("user_id,created_at")
+            .order("created_at", desc=True)
+            .limit(max(1, min(int(limit), 10000)))
+            .execute()
+        )
+    except Exception as exc:
+        raise AssessmentStoreError(_friendly_error(exc)) from exc
+
+    counts: dict[str, dict[str, Any]] = {}
+    for row in response.data or []:
+        user_id = row.get("user_id")
+        if not user_id:
+            continue
+        key = str(user_id)
+        entry = counts.setdefault(key, {"count": 0, "last": None})
+        entry["count"] += 1
+        if entry["last"] is None:
+            entry["last"] = row.get("created_at")
+    return counts
 
 
 def empty_stats() -> dict[str, Any]:

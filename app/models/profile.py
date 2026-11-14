@@ -15,7 +15,13 @@ from supabase import Client
 
 from app.config.supabase import supabase
 
-__all__ = ["ROLES", "Profile", "ProfileError", "ProfileNotFoundError"]
+__all__ = [
+    "ROLES",
+    "Profile",
+    "ProfileError",
+    "ProfileNotFoundError",
+    "admin_user_emails",
+]
 
 TABLE = "profiles"
 ROLES = ("analyst", "admin")
@@ -24,6 +30,26 @@ ROLES = ("analyst", "admin")
 def _db(client: Client | None) -> Client:
     """Return the caller's client or the shared server-side client."""
     return client or supabase
+
+
+def admin_user_emails(*, client: Client | None = None) -> dict[str, str]:
+    """Return an ``id -> email`` map for every auth user.
+
+    Reads login emails from ``auth.users`` through the admin-only
+    ``public.admin_user_emails()`` RPC
+    (``supabase/migrations/20261114000001_admin_user_emails.sql``). The RPC
+    returns no rows unless the caller is an active administrator.
+    """
+    try:
+        response = _db(client).rpc("admin_user_emails").execute()
+    except Exception as exc:
+        raise ProfileError("User emails could not be loaded.") from exc
+
+    return {
+        str(row["user_id"]): row.get("email") or ""
+        for row in (response.data or [])
+        if row.get("user_id")
+    }
 
 # Columns a caller may change on an existing profile. ``id`` and ``created_at``
 # are intentionally excluded.

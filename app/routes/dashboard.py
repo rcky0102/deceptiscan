@@ -3,6 +3,7 @@ from flask import (
     Response,
     abort,
     current_app,
+    flash,
     jsonify,
     redirect,
     render_template,
@@ -11,13 +12,22 @@ from flask import (
     url_for,
 )
 
+from app.models import ROLES, Profile, admin_user_emails
 from app.services.assessment_store import (
     AssessmentStoreError,
+    assessment_counts_by_user,
     assessment_stats,
     empty_stats,
     get_assessment,
     list_assessments,
     save_assessment,
+)
+from app.services.audit_store import (
+    CATEGORIES as AUDIT_CATEGORIES,
+    AuditStoreError,
+    event_page,
+    list_events,
+    record_event,
 )
 from app.services.auth_service import supabase_for_session
 from app.services.pdf_report import assessment_pdf, insights_pdf
@@ -59,6 +69,440 @@ def _pdf_response(pdf: bytes, filename: str) -> Response:
     return response
 
 
+def _log_audit(
+    action,
+    category,
+    description,
+    *,
+    actor=None,
+    target_id=None,
+    target_name=None,
+    metadata=None,
+    client=None,
+) -> None:
+    """Best-effort audit logging: never block the user's action."""
+    actor = actor or _current_user() or {}
+    try:
+        record_event(
+            actor_id=actor.get("id"),
+            actor_name=actor.get("name") or actor.get("email") or "System",
+            action=action,
+            category=category,
+            description=description,
+            target_id=target_id,
+            target_name=target_name,
+            metadata=metadata,
+            client=client if client is not None else _store_client(),
+        )
+    except Exception as exc:
+        current_app.logger.warning(
+            "Could not record audit event %s: %s", action, exc
+        )
+
+
+_USERS_PER_PAGE = 20
+_USER_STATUSES = ("all", "active", "archived")
+
+
+def _profile_search_text(profile: Profile, email: str = "") -> str:
+    return " ".join(
+        part
+        for part in (
+            profile.full_name,
+            email,
+            profile.contact,
+            profile.role,
+        )
+        if part
+    ).lower()
+
+
+def _active_admin_count(profiles) -> int:
+    return sum(
+        1
+        for profile in profiles
+        if profile.role == "admin" and not profile.is_archived
+    )
+
+
+def _user_metrics(profiles) -> dict[str, int]:
+    return {
+        "total": len(profiles),
+        "admins": sum(
+            1
+            for profile in profiles
+            if profile.role == "admin" and not profile.is_archived
+        ),
+        "analysts": sum(
+            1
+            for profile in profiles
+            if profile.role == "analyst" and not profile.is_archived
+        ),
+        "archived": sum(1 for profile in profiles if profile.is_archived),
+    }
+
+
+def _assessment_owners(client) -> dict[str, str]:
+    """Map assessment ``user_id`` values to display names for admins."""
+    try:
+        profiles = Profile.list_all(include_archived=True, client=client)
+    except Exception:
+        profiles = []
+
+    emails = {}
+    try:
+        emails = admin_user_emails(client=client)
+    except Exception:
+        pass
+
+    owners = {}
+    for profile in profiles:
+        if not profile.id:
+            continue
+        owners[profile.id] = (
+            profile.full_name
+            or emails.get(profile.id, "")
+            or profile.id[:8]
+        )
+    return owners
+
+
+def _render_assessments(user, template, *, include_all):
+    level = request.args.get("level")
+    search = (request.args.get("q") or "").strip() or None
+    if level not in _LEVELS:
+        level = None
+
+    store_error = None
+    items = []
+    stats = empty_stats()
+    owners = {}
+
+    try:
+        client = _store_client()
+        items = list_assessments(
+            user["id"],
+            include_all=include_all,
+            level=level,
+            search=search,
+            limit=200,
+            client=client,
+        )
+        stats = assessment_stats(user["id"], include_all=include_all, client=client)
+        if include_all:
+            owners = _assessment_owners(client)
+    except AssessmentStoreError as exc:
+        current_app.logger.warning("Could not load assessments: %s", exc)
+        store_error = str(exc)
+
+    return render_template(
+        template,
+        user=user,
+        assessments=items,
+        stats=stats,
+        active_level=level,
+        search=search or "",
+        store_error=store_error,
+        owners=owners,
+    )
+
+
+def _render_insights(user, template, *, include_all):
+    store_error = None
+    try:
+        stats = assessment_stats(
+            user["id"], include_all=include_all, client=_store_client()
+        )
+    except AssessmentStoreError as exc:
+        current_app.logger.warning("Could not load assessment insights: %s", exc)
+        stats = empty_stats()
+        store_error = str(exc)
+
+    return render_template(
+        template, user=user, stats=stats, store_error=store_error
+    )
+
+
+def _users_redirect():
+    target = (request.form.get("next") or request.args.get("next") or "").strip()
+    if target.startswith("/admin/users"):
+        return redirect(target)
+    return redirect(url_for("dashboard.users"))
+
+
+def _admin_guard():
+    """Return the signed-in admin, a redirect response, or ``None``."""
+    user = _current_user()
+    if not user:
+        return None, redirect(url_for("auth.login"))
+    if not _is_admin(user):
+        return None, redirect(url_for("dashboard.analyst"))
+    return user, None
+
+
+def _target_profile(user_id, client):
+    """Load a profile, returning a flash message on failure instead of raising."""
+    try:
+        return Profile.get(user_id, client=client), None
+    except Exception:
+        current_app.logger.exception("Could not load profile %s", user_id)
+        return None, "The user could not be loaded. Please try again."
+
+
+@dashboard_bp.get("/admin/users")
+def users():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    role = (request.args.get("role") or "").strip().lower()
+    status = (request.args.get("status") or "all").strip().lower()
+    search = (request.args.get("q") or "").strip()
+    if role not in ROLES:
+        role = None
+    if status not in _USER_STATUSES:
+        status = "all"
+
+    profiles = []
+    emails = {}
+    activity = {}
+    store_error = None
+    email_error = None
+    client = _store_client()
+
+    try:
+        profiles = Profile.list_all(include_archived=True, client=client)
+    except Exception as exc:
+        current_app.logger.warning("Could not load user directory: %s", exc)
+        store_error = "The user directory is unavailable right now."
+
+    if not store_error:
+        try:
+            emails = admin_user_emails(client=client)
+        except Exception as exc:
+            current_app.logger.warning("Could not load user emails: %s", exc)
+            email_error = (
+                "Login emails are unavailable. Apply the admin user emails "
+                "migration to show them."
+            )
+
+        try:
+            activity = assessment_counts_by_user(client=client)
+        except AssessmentStoreError as exc:
+            current_app.logger.warning(
+                "Could not load per-user assessment counts: %s", exc
+            )
+
+    query = search.lower()
+    filtered = []
+    for profile in profiles:
+        if role and profile.role != role:
+            continue
+        if status == "active" and profile.is_archived:
+            continue
+        if status == "archived" and not profile.is_archived:
+            continue
+        email = emails.get(profile.id or "", "")
+        if query and query not in _profile_search_text(profile, email):
+            continue
+        filtered.append(profile)
+
+    total_filtered = len(filtered)
+    pages = max(1, (total_filtered + _USERS_PER_PAGE - 1) // _USERS_PER_PAGE)
+    try:
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 1
+    page = max(1, min(page, pages))
+
+    start = (page - 1) * _USERS_PER_PAGE
+    rows = []
+    for profile in filtered[start : start + _USERS_PER_PAGE]:
+        entry = activity.get(profile.id or "", {})
+        rows.append(
+            {
+                "profile": profile,
+                "email": emails.get(profile.id or "", ""),
+                "scan_count": entry.get("count", 0),
+                "last_scan": entry.get("last"),
+            }
+        )
+
+    page_start = start + 1 if rows else 0
+    page_end = start + len(rows)
+
+    return render_template(
+        "admin/users.html",
+        user=user,
+        rows=rows,
+        metrics=_user_metrics(profiles),
+        store_error=store_error,
+        email_error=email_error,
+        search=search,
+        active_role=role or "",
+        active_status=status,
+        page=page,
+        pages=pages,
+        page_start=page_start,
+        page_end=page_end,
+        total_filtered=total_filtered,
+        is_self_id=user.get("id"),
+    )
+
+
+@dashboard_bp.post("/admin/users/<user_id>/role")
+def update_user_role(user_id):
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    new_role = (request.form.get("role") or "").strip().lower()
+    if new_role not in ROLES:
+        flash("Choose a valid role.", "error")
+        return _users_redirect()
+
+    client = _store_client()
+    target, error = _target_profile(user_id, client)
+    if error:
+        flash(error, "error")
+        return _users_redirect()
+    if target is None:
+        flash("That user no longer exists.", "error")
+        return _users_redirect()
+    if target.id == user.get("id"):
+        flash("You cannot change your own role. Ask another administrator.", "error")
+        return _users_redirect()
+    if target.role == new_role:
+        flash("That user already has the selected role.", "info")
+        return _users_redirect()
+
+    if target.role == "admin" and not target.is_archived and new_role != "admin":
+        try:
+            profiles = Profile.list_all(include_archived=True, client=client)
+        except Exception:
+            profiles = []
+        if _active_admin_count(profiles) <= 1:
+            flash("At least one active administrator is required.", "error")
+            return _users_redirect()
+
+    try:
+        updated = Profile.update(target.id, role=new_role, client=client)
+    except Exception as exc:
+        current_app.logger.warning(
+            "Could not change role for %s: %s", target.id, exc
+        )
+        flash("The role could not be updated. Please try again.", "error")
+        return _users_redirect()
+
+    label = "an administrator" if new_role == "admin" else "an analyst"
+    display_name = updated.full_name or "The user"
+    previous_role = "administrator" if target.role == "admin" else "analyst"
+    new_role_label = "administrator" if new_role == "admin" else "analyst"
+    _log_audit(
+        "role_change",
+        "role",
+        f"changed {display_name}'s role from {previous_role} to {new_role_label}.",
+        target_id=updated.id,
+        target_name=display_name,
+        metadata={"from": target.role, "to": new_role},
+        client=client,
+    )
+    flash(f"{display_name} is now {label}.", "success")
+    return _users_redirect()
+
+
+@dashboard_bp.post("/admin/users/<user_id>/archive")
+def archive_user(user_id):
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    client = _store_client()
+    target, error = _target_profile(user_id, client)
+    if error:
+        flash(error, "error")
+        return _users_redirect()
+    if target is None:
+        flash("That user no longer exists.", "error")
+        return _users_redirect()
+    if target.id == user.get("id"):
+        flash("You cannot archive your own account.", "error")
+        return _users_redirect()
+    if target.is_archived:
+        flash("That account is already archived.", "info")
+        return _users_redirect()
+
+    if target.role == "admin":
+        try:
+            profiles = Profile.list_all(include_archived=True, client=client)
+        except Exception:
+            profiles = []
+        if _active_admin_count(profiles) <= 1:
+            flash("At least one active administrator is required.", "error")
+            return _users_redirect()
+
+    try:
+        updated = Profile.update(target.id, is_archived=True, client=client)
+    except Exception as exc:
+        current_app.logger.warning(
+            "Could not archive profile %s: %s", target.id, exc
+        )
+        flash("The account could not be archived. Please try again.", "error")
+        return _users_redirect()
+
+    display_name = updated.full_name or "The account"
+    _log_audit(
+        "archive",
+        "account",
+        f"archived {display_name}'s account.",
+        target_id=updated.id,
+        target_name=display_name,
+        client=client,
+    )
+    flash(f"{display_name} has been archived and can no longer sign in.", "success")
+    return _users_redirect()
+
+
+@dashboard_bp.post("/admin/users/<user_id>/restore")
+def restore_user(user_id):
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    client = _store_client()
+    target, error = _target_profile(user_id, client)
+    if error:
+        flash(error, "error")
+        return _users_redirect()
+    if target is None:
+        flash("That user no longer exists.", "error")
+        return _users_redirect()
+    if not target.is_archived:
+        flash("That account is already active.", "info")
+        return _users_redirect()
+
+    try:
+        updated = Profile.update(target.id, is_archived=False, client=client)
+    except Exception as exc:
+        current_app.logger.warning(
+            "Could not restore profile %s: %s", target.id, exc
+        )
+        flash("The account could not be restored. Please try again.", "error")
+        return _users_redirect()
+
+    display_name = updated.full_name or "The account"
+    _log_audit(
+        "restore",
+        "account",
+        f"restored {display_name}'s account.",
+        target_id=updated.id,
+        target_name=display_name,
+        client=client,
+    )
+    flash(f"{display_name} has been restored.", "success")
+    return _users_redirect()
+
+
 @dashboard_bp.route("/dashboard")
 def index():
     user = _current_user()
@@ -75,8 +519,34 @@ def scan():
     user = _current_user()
     if not user:
         return redirect(url_for("auth.login"))
+    if _is_admin(user):
+        return redirect(url_for("dashboard.admin_scan"))
 
     return render_template("analyst/scan.html", user=user)
+
+
+@dashboard_bp.get("/admin/scan")
+def admin_scan():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    store_error = None
+    recent = []
+    try:
+        recent = list_assessments(
+            None, include_all=True, limit=3, client=_store_client()
+        )
+    except AssessmentStoreError as exc:
+        current_app.logger.warning("Could not load recent admin scans: %s", exc)
+        store_error = str(exc)
+
+    return render_template(
+        "admin/scan.html",
+        user=user,
+        recent_assessments=recent,
+        store_error=store_error,
+    )
 
 
 @dashboard_bp.post("/scan/analyze")
@@ -104,9 +574,10 @@ def analyze_scan():
             500,
         )
 
+    store_client = _store_client()
     try:
         result["assessment_id"] = save_assessment(
-            user["id"], result, client=_store_client()
+            user["id"], result, client=store_client
         )
         result["saved"] = True
     except Exception as exc:
@@ -114,6 +585,23 @@ def analyze_scan():
         result["assessment_id"] = None
         result["saved"] = False
         result["save_error"] = str(exc)
+
+    host = (result.get("url") or {}).get("host") or raw
+    _log_audit(
+        "scan",
+        "assessment",
+        f"ran an assessment on {host}.",
+        actor=user,
+        target_id=result.get("assessment_id"),
+        target_name=host,
+        metadata={
+            "url": raw,
+            "score": result.get("score"),
+            "level": result.get("level"),
+            "saved": result.get("saved", False),
+        },
+        client=store_client,
+    )
 
     return jsonify(result)
 
@@ -144,41 +632,19 @@ def assessments():
     user = _current_user()
     if not user:
         return redirect(url_for("auth.login"))
+    if _is_admin(user):
+        return redirect(url_for("dashboard.admin_assessments"))
 
-    include_all = _is_admin(user)
-    level = request.args.get("level")
-    search = (request.args.get("q") or "").strip() or None
-    if level not in _LEVELS:
-        level = None
+    return _render_assessments(user, "analyst/assessments.html", include_all=False)
 
-    store_error = None
-    items = []
-    stats = empty_stats()
 
-    try:
-        client = _store_client()
-        items = list_assessments(
-            user["id"],
-            include_all=include_all,
-            level=level,
-            search=search,
-            limit=200,
-            client=client,
-        )
-        stats = assessment_stats(user["id"], include_all=include_all, client=client)
-    except AssessmentStoreError as exc:
-        current_app.logger.warning("Could not load assessments: %s", exc)
-        store_error = str(exc)
+@dashboard_bp.get("/admin/assessments")
+def admin_assessments():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
 
-    return render_template(
-        "analyst/assessments.html",
-        user=user,
-        assessments=items,
-        stats=stats,
-        active_level=level,
-        search=search or "",
-        store_error=store_error,
-    )
+    return _render_assessments(user, "admin/assessments.html", include_all=True)
 
 
 @dashboard_bp.get("/analyst/insights")
@@ -186,18 +652,70 @@ def insights():
     user = _current_user()
     if not user:
         return redirect(url_for("auth.login"))
+    if _is_admin(user):
+        return redirect(url_for("dashboard.admin_insights"))
 
-    include_all = _is_admin(user)
-    store_error = None
+    return _render_insights(user, "analyst/insights.html", include_all=False)
+
+
+@dashboard_bp.get("/admin/insights")
+def admin_insights():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    return _render_insights(user, "admin/insights.html", include_all=True)
+
+
+@dashboard_bp.get("/admin/audit")
+def audit_log():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    category = (request.args.get("category") or "").strip().lower()
+    if category not in AUDIT_CATEGORIES:
+        category = None
+    search = (request.args.get("q") or "").strip()
+
     try:
-        stats = assessment_stats(user["id"], include_all=include_all, client=_store_client())
-    except AssessmentStoreError as exc:
-        current_app.logger.warning("Could not load assessment insights: %s", exc)
-        stats = empty_stats()
-        store_error = str(exc)
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 1
+
+    events = []
+    result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": 25}
+    audit_error = None
+
+    try:
+        result = event_page(
+            page=page,
+            per_page=25,
+            category=category,
+            search=search or None,
+            client=_store_client(),
+        )
+        events = result["items"]
+    except AuditStoreError as exc:
+        current_app.logger.warning("Could not load the audit log: %s", exc)
+        audit_error = str(exc)
+
+    page_start = (result["page"] - 1) * result["per_page"] + 1 if events else 0
+    page_end = page_start + len(events) - 1 if events else 0
 
     return render_template(
-        "analyst/insights.html", user=user, stats=stats, store_error=store_error
+        "admin/audit.html",
+        user=user,
+        audit_events=events,
+        audit_error=audit_error,
+        search=search,
+        active_category=category or "",
+        page=result["page"],
+        pages=result["pages"],
+        per_page=result["per_page"],
+        total_events=result["total"],
+        page_start=page_start,
+        page_end=page_end,
     )
 
 
@@ -207,12 +725,13 @@ def assessment_export(assessment_id):
     if not user:
         return redirect(url_for("auth.login"))
 
+    store_client = _store_client()
     try:
         assessment = get_assessment(
             assessment_id,
             user["id"],
             include_all=_is_admin(user),
-            client=_store_client(),
+            client=store_client,
         )
     except AssessmentStoreError as exc:
         current_app.logger.warning("Could not load assessment %s: %s", assessment_id, exc)
@@ -223,6 +742,19 @@ def assessment_export(assessment_id):
 
     pdf = assessment_pdf(assessment, user_name=user.get("name", ""))
     filename = f"deceptiscan-assessment-{assessment_id[:8]}.pdf"
+
+    target_name = (assessment.get("url") or {}).get("host") or assessment_id
+    _log_audit(
+        "export",
+        "export",
+        f"exported the assessment report for {target_name}.",
+        actor=user,
+        target_id=assessment_id,
+        target_name=target_name,
+        metadata={"format": "pdf"},
+        client=store_client,
+    )
+
     return _pdf_response(pdf, filename)
 
 
@@ -232,15 +764,26 @@ def insights_export():
     if not user:
         return redirect(url_for("auth.login"))
 
+    store_client = _store_client()
     try:
         stats = assessment_stats(
-            user["id"], include_all=_is_admin(user), client=_store_client()
+            user["id"], include_all=_is_admin(user), client=store_client
         )
     except AssessmentStoreError as exc:
         current_app.logger.warning("Could not export insights: %s", exc)
         abort(503, description=str(exc))
 
     pdf = insights_pdf(stats, user_name=user.get("name", ""))
+
+    _log_audit(
+        "export",
+        "export",
+        "exported the risk insights report.",
+        actor=user,
+        metadata={"format": "pdf", "assessments": stats.get("total", 0)},
+        client=store_client,
+    )
+
     return _pdf_response(pdf, "deceptiscan-risk-insights.pdf")
 
 
@@ -252,14 +795,72 @@ def admin():
     if not _is_admin(user):
         return redirect(url_for("dashboard.analyst"))
 
+    client = _store_client()
     store_error = None
     try:
-        stats = assessment_stats(None, include_all=True, client=_store_client())
+        stats = assessment_stats(None, include_all=True, client=client)
     except AssessmentStoreError as exc:
         current_app.logger.warning("Could not load platform assessment stats: %s", exc)
         stats = empty_stats()
         store_error = str(exc)
 
+    profiles = []
+    emails = {}
+    activity = {}
+    directory_error = None
+    email_error = None
+    try:
+        profiles = Profile.list_all(include_archived=True, client=client)
+    except Exception as exc:
+        current_app.logger.warning("Could not load platform users: %s", exc)
+        directory_error = "The user directory is unavailable right now."
+
+    if not directory_error:
+        try:
+            emails = admin_user_emails(client=client)
+        except Exception as exc:
+            current_app.logger.warning("Could not load platform user emails: %s", exc)
+            email_error = (
+                "Login emails are unavailable. Apply the admin user emails "
+                "migration to show them."
+            )
+
+        try:
+            activity = assessment_counts_by_user(client=client)
+        except AssessmentStoreError as exc:
+            current_app.logger.warning(
+                "Could not load per-user assessment counts: %s", exc
+            )
+
+    recent_users = []
+    for profile in profiles[:5]:
+        entry = activity.get(profile.id or "", {})
+        recent_users.append(
+            {
+                "profile": profile,
+                "email": emails.get(profile.id or "", ""),
+                "scan_count": entry.get("count", 0),
+                "last_scan": entry.get("last"),
+            }
+        )
+
+    audit_events = []
+    audit_error = None
+    try:
+        audit_events = list_events(limit=25, client=client)
+    except AuditStoreError as exc:
+        current_app.logger.warning("Could not load audit events: %s", exc)
+        audit_error = str(exc)
+
     return render_template(
-        "admin/dashboard.html", user=user, stats=stats, store_error=store_error
+        "admin/dashboard.html",
+        user=user,
+        stats=stats,
+        store_error=store_error,
+        user_metrics=_user_metrics(profiles),
+        recent_users=recent_users,
+        directory_error=directory_error,
+        email_error=email_error,
+        audit_events=audit_events,
+        audit_error=audit_error,
     )

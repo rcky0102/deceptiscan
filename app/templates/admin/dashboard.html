@@ -17,29 +17,34 @@
             <span class="inline-flex items-center gap-2 rounded-full border border-cyan/15 bg-azure/10 px-3.5 py-2 text-[0.72rem] text-[#8FA9C6]" id="today-date">
                 <span id="today-date-text">Today</span>
             </span>
-            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="#audit">View audit log</a>
+            <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.audit_log') }}">View audit log</a>
         </div>
     </div>
+    {% if store_error %}
+    <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
+        <strong class="font-semibold">Assessment storage unavailable.</strong> {{ store_error }}
+    </div>
+    {% endif %}
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
             <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Total users</p>
-            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#F2FAFF]">24</p>
-            <p class="mt-3 text-[0.7rem] text-[#6F87A6]"><span class="text-low">+3</span> this month</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#F2FAFF]">{{ user_metrics.total }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">{{ user_metrics.archived }} archived · {{ user_metrics.admins + user_metrics.analysts }} active</p>
         </article>
         <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
             <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Analysts</p>
-            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#9CF4D2]">18</p>
-            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">75% of accounts</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#9CF4D2]">{{ user_metrics.analysts }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">{{ user_metrics.admins }} administrator{{ '' if user_metrics.admins == 1 else 's' }}</p>
         </article>
         <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
             <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Assessments</p>
-            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFD79A]">128</p>
-            <p class="mt-3 text-[0.7rem] text-[#6F87A6]"><span class="text-low">+12</span> this week</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFD79A]">{{ stats.total }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Across {{ stats.unique_domains }} domain{{ '' if stats.unique_domains == 1 else 's' }}</p>
         </article>
         <article class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5">
-            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">Open alerts</p>
-            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFB3C2]">3</p>
-            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Requires review</p>
+            <p class="text-[0.7rem] font-semibold tracking-[0.1em] text-[#8199B8] uppercase">High-risk scans</p>
+            <p class="mt-3 font-display text-[2rem] leading-none font-bold text-[#FFB3C2]">{{ stats.counts.high }}</p>
+            <p class="mt-3 text-[0.7rem] text-[#6F87A6]">Flagged for review</p>
         </article>
     </div>
     <div class="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -47,10 +52,19 @@
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan/10 px-5 py-4">
                 <div>
                     <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="users-title">User management</h2>
-                    <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Directory of demo workspace accounts</p>
+                    <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Newest accounts across the workspace</p>
                 </div>
-                <span class="rounded-full border border-cyan/15 bg-azure/10 px-3 py-1.5 font-mono text-[0.64rem] text-[#8FE9FF]">24 USERS</span>
+                <div class="flex items-center gap-2">
+                    <span class="rounded-full border border-cyan/15 bg-azure/10 px-3 py-1.5 font-mono text-[0.64rem] text-[#8FE9FF]">{{ user_metrics.total }} USER{{ '' if user_metrics.total == 1 else 'S' }}</span>
+                    <a class="rounded-lg border border-cyan/15 bg-azure/10 px-3 py-1.5 text-[0.68rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white" href="{{ url_for('dashboard.users') }}">Manage</a>
+                </div>
             </div>
+            {% if directory_error %}
+            <div class="border-b border-medium/20 bg-medium/[0.08] px-5 py-2.5 text-[0.72rem] text-[#FFD79A]">{{ directory_error }}</div>
+            {% endif %}
+            {% if email_error %}
+            <div class="border-b border-medium/20 bg-medium/[0.08] px-5 py-2.5 text-[0.72rem] text-[#FFD79A]">Emails unavailable. {{ email_error }}</div>
+            {% endif %}
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[640px] text-left">
                     <thead>
@@ -58,72 +72,43 @@
                             <th class="px-5 py-3 font-semibold" scope="col">User</th>
                             <th class="px-4 py-3 font-semibold" scope="col">Role</th>
                             <th class="px-4 py-3 font-semibold" scope="col">Status</th>
-                            <th class="px-4 py-3 font-semibold" scope="col">Last active</th>
+                            <th class="px-4 py-3 font-semibold" scope="col">Last scan</th>
                             <th class="px-5 py-3 font-semibold" scope="col">Scans</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-cyan/[0.06]" id="user-rows">
-                        <tr class="transition-colors hover:bg-azure/[0.06]" data-search="demo admin administrator admin@deceptiscan.app active">
+                        {% for row in recent_users %}
+                        {% set profile = row.profile %}
+                        {% set avatar = ((profile.first_name or '')[:1] ~ (profile.last_name or '')[:1])|upper or 'DS' %}
+                        <tr class="transition-colors hover:bg-azure/[0.06]" data-search="{{ (profile.full_name ~ ' ' ~ (row.email or '') ~ ' ' ~ (profile.contact or '') ~ ' ' ~ profile.role)|lower }}">
                             <td class="px-5 py-3.5">
                                 <div class="flex items-center gap-2.5">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">AD</span>
-                                    <div><p class="text-[0.8rem] font-medium text-[#EAF5FF]">Demo Admin</p><p class="text-[0.68rem] text-[#6F87A6]">admin@deceptiscan.app</p></div>
+                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">{{ avatar }}</span>
+                                    <div class="min-w-0">
+                                        <p class="truncate text-[0.8rem] font-medium text-[#EAF5FF]">{{ profile.full_name or 'Unnamed user' }}</p>
+                                        <p class="truncate text-[0.68rem] text-[#6F87A6]">{{ row.email or 'No email on file' }}</p>
+                                    </div>
                                 </div>
                             </td>
-                            <td class="px-4 py-3.5"><span class="rounded-full border border-medium/30 bg-medium/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#FFD79A] uppercase">Admin</span></td>
-                            <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span></td>
-                            <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">2 min ago</td>
-                            <td class="px-5 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">12</td>
-                        </tr>
-                        <tr class="transition-colors hover:bg-azure/[0.06]" data-search="demo analyst analyst@deceptiscan.app active">
-                            <td class="px-5 py-3.5">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">DA</span>
-                                    <div><p class="text-[0.8rem] font-medium text-[#EAF5FF]">Demo Analyst</p><p class="text-[0.68rem] text-[#6F87A6]">analyst@deceptiscan.app</p></div>
-                                </div>
+                            <td class="px-4 py-3.5">
+                                {% if profile.role == 'admin' %}
+                                <span class="rounded-full border border-medium/30 bg-medium/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#FFD79A] uppercase">Admin</span>
+                                {% else %}
+                                <span class="rounded-full border border-cyan/25 bg-cyan/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#9DDEF6] uppercase">Analyst</span>
+                                {% endif %}
                             </td>
-                            <td class="px-4 py-3.5"><span class="rounded-full border border-cyan/25 bg-cyan/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#9DDEF6] uppercase">Analyst</span></td>
-                            <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span></td>
-                            <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">Just now</td>
-                            <td class="px-5 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">128</td>
-                        </tr>
-                        <tr class="transition-colors hover:bg-azure/[0.06]" data-search="maya chen analyst active">
-                            <td class="px-5 py-3.5">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">MC</span>
-                                    <div><p class="text-[0.8rem] font-medium text-[#EAF5FF]">Maya Chen</p><p class="text-[0.68rem] text-[#6F87A6]">maya@deceptiscan.app</p></div>
-                                </div>
+                            <td class="px-4 py-3.5">
+                                {% if profile.is_archived %}
+                                <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#FFB3C2]"><span class="h-1.5 w-1.5 rounded-full bg-high"></span>Archived</span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span>
+                                {% endif %}
                             </td>
-                            <td class="px-4 py-3.5"><span class="rounded-full border border-cyan/25 bg-cyan/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#9DDEF6] uppercase">Analyst</span></td>
-                            <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span></td>
-                            <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">18 min ago</td>
-                            <td class="px-5 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">76</td>
+                            <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">{% if row.last_scan %}{{ row.last_scan[:16].replace('T', ' ') }}{% else %}—{% endif %}</td>
+                            <td class="px-5 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">{{ row.scan_count }}</td>
                         </tr>
-                        <tr class="transition-colors hover:bg-azure/[0.06]" data-search="liam patel analyst suspended">
-                            <td class="px-5 py-3.5">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">LP</span>
-                                    <div><p class="text-[0.8rem] font-medium text-[#EAF5FF]">Liam Patel</p><p class="text-[0.68rem] text-[#6F87A6]">liam@deceptiscan.app</p></div>
-                                </div>
-                            </td>
-                            <td class="px-4 py-3.5"><span class="rounded-full border border-cyan/25 bg-cyan/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#9DDEF6] uppercase">Analyst</span></td>
-                            <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#FFB3C2]"><span class="h-1.5 w-1.5 rounded-full bg-high"></span>Suspended</span></td>
-                            <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">2 hrs ago</td>
-                            <td class="px-5 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">41</td>
-                        </tr>
-                        <tr class="transition-colors hover:bg-azure/[0.06]" data-search="priya shah admin active">
-                            <td class="px-5 py-3.5">
-                                <div class="flex items-center gap-2.5">
-                                    <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/20 font-display text-[0.58rem] font-bold text-[#B9EEFF]">PS</span>
-                                    <div><p class="text-[0.8rem] font-medium text-[#EAF5FF]">Priya Shah</p><p class="text-[0.68rem] text-[#6F87A6]">priya@deceptiscan.app</p></div>
-                                </div>
-                            </td>
-                            <td class="px-4 py-3.5"><span class="rounded-full border border-medium/30 bg-medium/10 px-2 py-0.5 text-[0.58rem] font-bold tracking-[0.08em] text-[#FFD79A] uppercase">Admin</span></td>
-                            <td class="px-4 py-3.5"><span class="inline-flex items-center gap-1.5 text-[0.72rem] text-[#9CF4D2]"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span></td>
-                            <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">1 day ago</td>
-                            <td class="px-5 py-3.5 font-mono text-[0.72rem] text-[#8FA9C6]">9</td>
-                        </tr>
-                        <tr class="hidden" id="empty-user-row">
+                        {% endfor %}
+                        <tr class="{% if recent_users %}hidden{% endif %}" id="empty-user-row">
                             <td class="px-5 py-10 text-center text-[0.82rem] text-[#6F87A6]" colspan="5">No users match your search.</td>
                         </tr>
                     </tbody>
@@ -155,47 +140,54 @@
             <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="actions-title">
                 <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="actions-title">Administrative actions</h2>
                 <div class="mt-4 grid gap-2">
-                    <a class="flex items-center justify-between rounded-xl border border-cyan/10 bg-white/[0.025] px-3.5 py-2.5 text-[0.78rem] text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="#users">Review user directory <span class="text-cyan">→</span></a>
-                    <a class="flex items-center justify-between rounded-xl border border-cyan/10 bg-white/[0.025] px-3.5 py-2.5 text-[0.78rem] text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="#audit">Open audit log <span class="text-cyan">→</span></a>
-                    <a class="flex items-center justify-between rounded-xl border border-cyan/10 bg-white/[0.025] px-3.5 py-2.5 text-[0.78rem] text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="{{ url_for('dashboard.scan') }}">Run a new assessment <span class="text-cyan">→</span></a>
+                    <a class="flex items-center justify-between rounded-xl border border-cyan/10 bg-white/[0.025] px-3.5 py-2.5 text-[0.78rem] text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="{{ url_for('dashboard.users') }}">Review user directory <span class="text-cyan">→</span></a>
+                    <a class="flex items-center justify-between rounded-xl border border-cyan/10 bg-white/[0.025] px-3.5 py-2.5 text-[0.78rem] text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="{{ url_for('dashboard.audit_log') }}">Open audit log <span class="text-cyan">→</span></a>
+                    <a class="flex items-center justify-between rounded-xl border border-cyan/10 bg-white/[0.025] px-3.5 py-2.5 text-[0.78rem] text-[#A9BED9] transition-colors hover:border-cyan/25 hover:text-white" href="{{ url_for('dashboard.admin_scan') }}">Run a new assessment <span class="text-cyan">→</span></a>
                 </div>
             </section>
         </div>
     </div>
     <section class="overflow-hidden rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/30 to-[#061124]/60" id="audit" aria-labelledby="audit-title">
+        {% set audit_styles = {
+            'role': {'dot': 'bg-medium', 'chip': 'border-medium/25 bg-medium/10 text-[#FFD79A]', 'label': 'Role change'},
+            'account': {'dot': 'bg-high', 'chip': 'border-high/25 bg-high/10 text-[#FFB3C2]', 'label': 'Account'},
+            'assessment': {'dot': 'bg-cyan', 'chip': 'border-cyan/25 bg-cyan/10 text-[#9DDEF6]', 'label': 'Assessment'},
+            'export': {'dot': 'bg-low', 'chip': 'border-low/25 bg-low/10 text-[#9CF4D2]', 'label': 'Export'},
+            'system': {'dot': 'bg-cyan', 'chip': 'border-cyan/15 bg-azure/10 text-[#8FA9C6]', 'label': 'System'}
+        } %}
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan/10 px-5 py-4">
             <div>
                 <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="audit-title">Audit log</h2>
-                <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Recent administrative activity</p>
+                <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Recent administrative and workspace activity</p>
             </div>
-            <span class="rounded-full border border-cyan/15 bg-azure/10 px-3 py-1.5 font-mono text-[0.64rem] text-[#8FE9FF]">LAST 24 HOURS</span>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-low/25 bg-low/10 px-3 py-1.5 font-mono text-[0.64rem] text-[#9CF4D2]">
+                    <span class="h-1.5 w-1.5 rounded-full bg-low" aria-hidden="true"></span>
+                    LIVE{% if audit_events %} · {{ audit_events|length }}{% endif %}
+                </span>
+                <a class="rounded-lg border border-cyan/15 bg-azure/10 px-3 py-1.5 text-[0.68rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white" href="{{ url_for('dashboard.audit_log') }}">View full log</a>
+            </div>
         </div>
+        {% if audit_error %}
+        <div class="border-b border-medium/20 bg-medium/[0.08] px-5 py-2.5 text-[0.72rem] text-[#FFD79A]">
+            <strong class="font-semibold">Audit log unavailable.</strong> {{ audit_error }}
+        </div>
+        {% endif %}
+        {% if audit_events %}
         <ol class="divide-y divide-cyan/[0.06]">
+            {% for event in audit_events %}
+            {% set style = audit_styles.get(event.category, audit_styles['system']) %}
             <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-medium" aria-hidden="true"></span>
-                <p class="min-w-0 flex-1 text-[0.78rem] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">Demo Admin</strong> changed the role for <strong class="font-semibold text-[#EAF5FF]">Maya Chen</strong>.</p>
-                <span class="rounded-md border border-medium/25 bg-medium/10 px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] text-[#FFD79A] uppercase">Role change</span>
-                <span class="w-full font-mono text-[0.64rem] text-[#5F7897] sm:w-auto">10:42</span>
+                <span class="h-1.5 w-1.5 shrink-0 rounded-full {{ style.dot }}" aria-hidden="true"></span>
+                <p class="min-w-0 flex-1 text-[0.78rem] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">{{ event.actor_name }}</strong> {{ event.description }}</p>
+                <span class="rounded-md border px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] uppercase {{ style.chip }}">{{ style.label }}</span>
+                <span class="w-full font-mono text-[0.64rem] text-[#5F7897] sm:w-auto">{% if event.created_at %}{{ event.created_at[:16].replace('T', ' ') }}{% else %}—{% endif %}</span>
             </li>
-            <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-high" aria-hidden="true"></span>
-                <p class="min-w-0 flex-1 text-[0.78rem] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">Demo Admin</strong> suspended <strong class="font-semibold text-[#EAF5FF]">Liam Patel</strong>.</p>
-                <span class="rounded-md border border-high/25 bg-high/10 px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] text-[#FFB3C2] uppercase">Account</span>
-                <span class="w-full font-mono text-[0.64rem] text-[#5F7897] sm:w-auto">09:18</span>
-            </li>
-            <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-cyan" aria-hidden="true"></span>
-                <p class="min-w-0 flex-1 text-[0.78rem] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">Demo Analyst</strong> ran an assessment on <span class="font-mono text-[0.72rem] text-[#C4DCF2]">paypa1-secure-login.com</span>.</p>
-                <span class="rounded-md border border-cyan/25 bg-cyan/10 px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] text-[#9DDEF6] uppercase">Assessment</span>
-                <span class="w-full font-mono text-[0.64rem] text-[#5F7897] sm:w-auto">08:56</span>
-            </li>
-            <li class="flex flex-wrap items-center gap-3 px-5 py-3.5">
-                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-low" aria-hidden="true"></span>
-                <p class="min-w-0 flex-1 text-[0.78rem] text-[#A9BED9]"><strong class="font-semibold text-[#EAF5FF]">Demo Admin</strong> exported the weekly audit report.</p>
-                <span class="rounded-md border border-low/25 bg-low/10 px-2 py-0.5 text-[0.58rem] font-semibold tracking-[0.08em] text-[#9CF4D2] uppercase">Export</span>
-                <span class="w-full font-mono text-[0.64rem] text-[#5F7897] sm:w-auto">Yesterday</span>
-            </li>
+            {% endfor %}
         </ol>
+        {% else %}
+        <div class="px-5 py-10 text-center text-[0.82rem] text-[#6F87A6]">No audit activity yet. Role changes, account updates, scans, and exports will appear here.</div>
+        {% endif %}
     </section>
 </div>
 {% endblock %}
