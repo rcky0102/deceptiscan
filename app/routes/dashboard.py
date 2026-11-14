@@ -776,6 +776,12 @@ def security_logs():
     try:
         directory = Profile.list_all(include_archived=True, client=client)
         profiles = {profile.id: profile for profile in directory if profile.id}
+    except Exception:
+        current_app.logger.warning(
+            "Could not load the account directory for the security log", exc_info=True
+        )
+
+    try:
         emails = admin_user_emails(client=client)
         for profile_id, email in emails.items():
             profile = profiles.get(profile_id)
@@ -783,8 +789,22 @@ def security_logs():
                 profile_by_email[email.strip().lower()] = profile
     except Exception:
         current_app.logger.warning(
-            "Could not load accounts for the security log", exc_info=True
+            "Could not load login emails for the security log", exc_info=True
         )
+
+    # If the directory could not be listed, load just the profiles referenced
+    # by the visible events so the enable/disable controls still render.
+    if not profiles:
+        for event in result["items"]:
+            user_id = event.get("user_id")
+            if not user_id or user_id in profiles:
+                continue
+            try:
+                loaded = Profile.get(user_id, client=client)
+            except Exception:
+                continue
+            if loaded is not None:
+                profiles[loaded.id] = loaded
 
     rows = []
     for event in result["items"]:
@@ -800,6 +820,7 @@ def security_logs():
         "admin/security.html",
         user=user,
         rows=rows,
+        is_self_id=user.get("id"),
         security_error=security_error,
         search=search,
         active_type=event_type or "",

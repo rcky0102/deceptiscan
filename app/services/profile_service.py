@@ -5,8 +5,14 @@ from __future__ import annotations
 import re
 
 
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
 def _valid_contact(contact: str) -> bool:
-    digits = re.sub(r"\D", "", contact or "")
+    contact = (contact or "").strip()
+    if EMAIL_PATTERN.match(contact):
+        return True
+    digits = re.sub(r"\D", "", contact)
     return 7 <= len(digits) <= 15
 
 
@@ -27,7 +33,7 @@ def validate_profile_fields(
     if len(last_name) < 2:
         return "Enter your last name."
     if not _valid_contact(contact):
-        return "Enter a valid contact number."
+        return "Enter a valid contact number or email address."
     if not region or not province or not city or not barangay:
         return "Select your complete address."
     if not street_address:

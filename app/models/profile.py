@@ -20,6 +20,7 @@ __all__ = [
     "Profile",
     "ProfileError",
     "ProfileNotFoundError",
+    "admin_contact",
     "admin_user_emails",
 ]
 
@@ -30,6 +31,25 @@ ROLES = ("analyst", "admin")
 def _db(client: Client | None) -> Client:
     """Return the caller's client or the shared server-side client."""
     return client or supabase
+
+
+def admin_contact(*, client: Client | None = None) -> str | None:
+    """Return the active administrator's contact number.
+
+    Reads through the ``public.admin_contact()`` RPC
+    (``supabase/migrations/20261114000005_admin_contact.sql``) so disabled
+    accounts can be shown an appeal contact before they are signed in.
+    """
+    try:
+        response = _db(client).rpc("admin_contact").execute()
+    except Exception as exc:
+        raise ProfileError("Administrator contact could not be loaded.") from exc
+
+    rows = response.data or []
+    if not rows:
+        return None
+
+    return rows[0].get("contact") or None
 
 
 def admin_user_emails(*, client: Client | None = None) -> dict[str, str]:

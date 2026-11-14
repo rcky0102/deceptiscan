@@ -3,6 +3,7 @@ from .profile import (
     Profile,
     ProfileError,
     ProfileNotFoundError,
+    admin_contact,
     admin_user_emails,
 )
 
@@ -11,5 +12,6 @@ __all__ = [
     "Profile",
     "ProfileError",
     "ProfileNotFoundError",
+    "admin_contact",
     "admin_user_emails",
 ]

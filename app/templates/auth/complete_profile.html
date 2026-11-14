@@ -50,8 +50,8 @@
     </div>
 
     <div>
-        <label class="field-label" for="contact">Contact number</label>
-        <input class="field-input" id="contact" name="contact" type="tel" autocomplete="tel" inputmode="tel" placeholder="0917 123 4567" value="{{ form.get('contact', '') if form else '' }}" required>
+        <label class="field-label" for="contact">Contact number or email</label>
+        <input class="field-input" id="contact" name="contact" type="text" placeholder="0917 123 4567 or you@example.com" value="{{ form.get('contact', '') if form else '' }}" required>
     </div>
 
     <fieldset class="rounded-2xl border border-cyan/10 bg-[#061125]/40 p-4">

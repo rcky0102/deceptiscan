@@ -114,6 +114,7 @@
                 {% for row in rows %}
                 {% set event = row.event %}
                 {% set profile = row.profile %}
+                {% set is_self = profile is not none and profile.id == is_self_id %}
                 {% set style = severity_styles.get(event.severity, severity_styles['info']) %}
                 <tr
                     class="security-row cursor-pointer transition-colors hover:bg-azure/[0.08] focus-visible:bg-azure/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan"
@@ -161,20 +162,20 @@
                     </td>
                     <td class="px-5 py-3.5">
                         <div class="flex justify-end">
-                            {% if profile and profile.id != user.id %}
+                            {% if profile %}
                             {% if profile.is_archived %}
                             <form method="post" action="{{ url_for('dashboard.security_enable_user', user_id=profile.id) }}">
                                 <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                                <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low" type="submit">Enable</button>
+                                <button class="h-8 rounded-lg border border-low/30 bg-low/10 px-2.5 text-[0.68rem] font-semibold text-[#9CF4D2] transition-colors hover:bg-low/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-low disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled title="You cannot enable your own account"{% endif %}>Enable</button>
                             </form>
                             {% else %}
                             <form method="post" action="{{ url_for('dashboard.security_disable_user', user_id=profile.id) }}" data-confirm="Disable {{ profile.full_name or event.email or 'this account' }}? They will be unable to sign in.">
                                 <input type="hidden" name="next" value="{{ request.full_path.rstrip('?') }}">
-                                <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Disable</button>
+                                <button class="h-8 rounded-lg border border-high/30 bg-high/10 px-2.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high disabled:cursor-not-allowed disabled:opacity-50" type="submit" {% if is_self %}disabled title="You cannot disable your own account"{% endif %}>Disable</button>
                             </form>
                             {% endif %}
                             {% else %}
-                            <span class="text-[0.68rem] text-[#5F7897]">—</span>
+                            <span class="text-[0.68rem] text-[#5F7897]" title="No matching account">—</span>
                             {% endif %}
                         </div>
                     </td>

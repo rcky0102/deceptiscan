@@ -21,7 +21,7 @@ from app.config.supabase import (
     create_supabase_client,
     supabase,
 )
-from app.models import Profile
+from app.models import Profile, admin_contact
 
 __all__ = [
     "AccountError",
@@ -175,6 +175,21 @@ def supabase_for_session(flask_session):
         pass
 
     return client
+
+
+def _disabled_account_message() -> str:
+    """Build the sign-in error shown to a disabled account."""
+    message = "This account has been disabled."
+    try:
+        admin = admin_contact(client=supabase)
+    except Exception:
+        logger.warning("Could not load the administrator contact", exc_info=True)
+        admin = None
+
+    if admin:
+        return f"{message} Contact an administrator to appeal: {admin}."
+
+    return f"{message} Contact an administrator to appeal."
 
 
 def _friendly_auth_error(exc: Exception) -> str:
@@ -413,9 +428,7 @@ def complete_google_oauth(flask_session, *, auth_code: str) -> OAuthSignInResult
 
     if profile is not None:
         if profile.is_archived:
-            raise AccountError(
-                "This account has been archived. Contact an administrator."
-            )
+            raise AccountError(_disabled_account_message())
         return OAuthSignInResult(
             profile=profile,
             email=email,
@@ -875,9 +888,7 @@ def complete_mfa_login(flask_session, *, code: str) -> AuthResult:
         )
 
     if profile.is_archived:
-        raise AccountError(
-            "This account has been archived. Contact an administrator."
-        )
+        raise AccountError(_disabled_account_message())
 
     return AuthResult(
         profile=profile,
@@ -971,9 +982,7 @@ def complete_profile_setup(
                     ) from exc
 
     if profile.is_archived:
-        raise AccountError(
-            "This account has been archived. Contact an administrator."
-        )
+        raise AccountError(_disabled_account_message())
 
     with _pending_lock:
         _pending_oauth.pop(token, None)
@@ -1147,9 +1156,7 @@ def authenticate_account(*, email: str, password: str) -> AuthResult:
         )
 
     if profile.is_archived:
-        raise AccountError(
-            "This account has been archived. Contact an administrator."
-        )
+        raise AccountError(_disabled_account_message())
 
     auth_session = getattr(response, "session", None)
 
