@@ -3,6 +3,7 @@ import re
 from flask import (
     Blueprint,
     current_app,
+    flash,
     redirect,
     render_template,
     request,
@@ -13,6 +14,7 @@ from flask import (
 from app.services.auth_service import (
     AccountError,
     authenticate_account,
+    complete_google_link,
     complete_google_oauth,
     complete_profile_setup,
     get_pending_oauth,
@@ -178,17 +180,38 @@ def google_login():
 
 @auth_bp.get("/auth/callback")
 def oauth_callback():
+    linking = bool(session.pop("google_link_pending", False))
+    if not session.get("user"):
+        linking = False
     oauth_error = request.args.get("error_description") or request.args.get("error")
     if oauth_error:
+        if linking:
+            flash("Google connection was cancelled.", "error")
+            return redirect(url_for("profile.edit"))
         return _render_login_error(
             "Google sign-in was cancelled. Please try again."
         )
 
     auth_code = request.args.get("code")
     if not auth_code:
+        if linking:
+            flash("Google did not return an authorization code.", "error")
+            return redirect(url_for("profile.edit"))
         return _render_login_error(
             "Google sign-in did not return an authorization code."
         )
+
+    if linking:
+        try:
+            complete_google_link(session, auth_code=auth_code)
+        except AccountError as exc:
+            flash(str(exc), "error")
+        else:
+            flash(
+                "Google account connected. You can now sign in with Google.",
+                "success",
+            )
+        return redirect(url_for("profile.edit"))
 
     try:
         result = complete_google_oauth(session, auth_code=auth_code)

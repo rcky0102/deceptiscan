@@ -27,12 +27,16 @@ __all__ = [
     "PendingOAuth",
     "RegistrationResult",
     "authenticate_account",
+    "complete_google_link",
     "complete_google_oauth",
     "complete_profile_setup",
     "get_pending_oauth",
+    "google_account_status",
     "register_account",
+    "start_google_link",
     "start_google_oauth",
     "supabase_for_session",
+    "unlink_google",
 ]
 
 logger = logging.getLogger(__name__)
@@ -178,6 +182,17 @@ def _friendly_auth_error(exc: Exception) -> str:
         return "Enter a valid email address."
     if "rate limit" in message or "too many" in message:
         return "Too many attempts. Please wait a moment and try again."
+    if "manual linking" in message:
+        return (
+            "Google account linking is not enabled for this project. "
+            "Contact an administrator."
+        )
+    if (
+        "identity already exists" in message
+        or "already linked" in message
+        or "identity_already_exists" in message
+    ):
+        return "That Google account is already linked to another account."
     if "database error" in message:
         return "The account could not be saved. Please try again."
 
@@ -343,6 +358,186 @@ def complete_google_oauth(flask_session, *, auth_code: str) -> OAuthSignInResult
         access_token=auth_session.access_token,
         refresh_token=auth_session.refresh_token,
     )
+
+
+def google_account_status(flask_session) -> dict:
+    """Describe the signed-in user's linked sign-in methods.
+
+    Returns a template-friendly dictionary. Existing email/password accounts
+    can link Google, and linked accounts can unlink it as long as another
+    identity (such as email/password) remains.
+    """
+    status = {
+        "linked": False,
+        "can_link": False,
+        "can_unlink": False,
+        "providers": [],
+        "google_email": None,
+        "error": None,
+    }
+
+    client = supabase_for_session(flask_session)
+    if client is None:
+        status["error"] = (
+            "Your session expired. Sign in again to manage sign-in methods."
+        )
+        return status
+
+    try:
+        response = client.auth.get_user()
+    except Exception:
+        logger.warning("Could not load linked identities", exc_info=True)
+        status["error"] = "Your sign-in methods could not be loaded right now."
+        return status
+
+    auth_user = getattr(response, "user", None)
+    identities = getattr(auth_user, "identities", None) or []
+
+    providers: list[str] = []
+    for identity in identities:
+        provider = str(getattr(identity, "provider", "") or "").strip().lower()
+        if provider and provider not in providers:
+            providers.append(provider)
+        if provider == "google" and status["google_email"] is None:
+            data = getattr(identity, "identity_data", None) or {}
+            if isinstance(data, dict):
+                status["google_email"] = data.get("email")
+
+    linked = "google" in providers
+    has_password = "email" in providers
+    status.update(
+        {
+            "linked": linked,
+            "can_link": not linked,
+            "can_unlink": linked and has_password,
+            "providers": providers,
+        }
+    )
+    return status
+
+
+def start_google_link(flask_session, *, redirect_to: str) -> str:
+    """Build the Google authorization URL used to link a new identity."""
+    access_token = flask_session.get("access_token")
+    refresh_token = flask_session.get("refresh_token")
+    if not access_token or not refresh_token:
+        raise AccountError(
+            "Your session expired. Sign in again to connect Google."
+        )
+
+    client = _oauth_client(flask_session)
+    try:
+        auth_response = client.auth.set_session(access_token, refresh_token)
+    except Exception as exc:
+        logger.warning(
+            "Could not restore session for Google linking", exc_info=True
+        )
+        raise AccountError(
+            "Your session expired. Sign in again to connect Google."
+        ) from exc
+
+    refreshed = getattr(auth_response, "session", None)
+    if refreshed is not None:
+        flask_session["access_token"] = refreshed.access_token
+        flask_session["refresh_token"] = refreshed.refresh_token
+
+    try:
+        response = client.auth.link_identity(
+            {
+                "provider": "google",
+                "options": {
+                    "redirect_to": redirect_to,
+                    "query_params": {"prompt": "select_account"},
+                },
+            }
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_auth_error(exc)) from exc
+
+    url = getattr(response, "url", None)
+    if not url:
+        raise AccountError("Google could not be connected right now.")
+
+    return url
+
+
+def complete_google_link(flask_session, *, auth_code: str) -> str:
+    """Finish linking a Google identity and return the auth user id."""
+    client = _oauth_client(flask_session)
+
+    try:
+        response = client.auth.exchange_code_for_session(
+            {"auth_code": auth_code}
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_auth_error(exc)) from exc
+
+    auth_user = getattr(response, "user", None)
+    auth_session = getattr(response, "session", None)
+
+    if auth_user is None or auth_session is None:
+        raise AccountError("Google could not be connected. Please try again.")
+
+    current_id = str((flask_session.get("user") or {}).get("id") or "")
+    if current_id and str(auth_user.id) != current_id:
+        raise AccountError(
+            "That Google account belongs to a different DeceptiScan user."
+        )
+
+    providers = {
+        str(getattr(identity, "provider", "") or "").lower()
+        for identity in (getattr(auth_user, "identities", None) or [])
+    }
+    if "google" not in providers:
+        raise AccountError("Google could not be connected. Please try again.")
+
+    flask_session["access_token"] = auth_session.access_token
+    flask_session["refresh_token"] = auth_session.refresh_token
+    return str(auth_user.id)
+
+
+def unlink_google(flask_session) -> None:
+    """Unlink the Google identity from the signed-in user."""
+    client = supabase_for_session(flask_session)
+    if client is None:
+        raise AccountError(
+            "Your session expired. Sign in again to disconnect Google."
+        )
+
+    try:
+        response = client.auth.get_user()
+    except Exception as exc:
+        logger.warning("Could not load identities for unlinking", exc_info=True)
+        raise AccountError(
+            "Your sign-in methods could not be loaded right now."
+        ) from exc
+
+    auth_user = getattr(response, "user", None)
+    identities = getattr(auth_user, "identities", None) or []
+
+    google_identity = next(
+        (
+            identity
+            for identity in identities
+            if str(getattr(identity, "provider", "") or "").lower() == "google"
+        ),
+        None,
+    )
+    if google_identity is None:
+        raise AccountError("Google is not connected to this account.")
+
+    if not any(
+        str(getattr(identity, "provider", "") or "").lower() != "google"
+        for identity in identities
+    ):
+        raise AccountError(
+            "Set up another sign-in method before disconnecting Google."
+        )
+
+    try:
+        client.auth.unlink_identity(google_identity)
+    except Exception as exc:
+        raise AccountError(_friendly_auth_error(exc)) from exc
 
 
 def get_pending_oauth(token: str | None) -> PendingOAuth | None:

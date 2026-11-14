@@ -3,6 +3,7 @@
 from flask import (
     Blueprint,
     current_app,
+    flash,
     redirect,
     render_template,
     request,
@@ -11,7 +12,13 @@ from flask import (
 )
 
 from app.models import Profile, ProfileError
-from app.services.auth_service import supabase_for_session
+from app.services.auth_service import (
+    AccountError,
+    google_account_status,
+    start_google_link,
+    supabase_for_session,
+    unlink_google,
+)
 from app.services.profile_service import session_user, validate_profile_fields
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/profile")
@@ -50,6 +57,7 @@ def edit():
         profile=profile,
         form={},
         saved=request.args.get("saved") == "1",
+        google=google_account_status(session),
     )
 
 
@@ -116,4 +124,46 @@ def save():
         profile=profile,
         form=request.form,
         error=error,
+        google=google_account_status(session),
     )
+
+
+@profile_bp.get("/google/connect")
+def connect_google():
+    _client, _profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    redirect_to = current_app.config.get(
+        "OAUTH_REDIRECT_URL"
+    ) or url_for("auth.oauth_callback", _external=True)
+
+    try:
+        authorization_url = start_google_link(
+            session, redirect_to=redirect_to
+        )
+    except AccountError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("profile.edit"))
+
+    session["google_link_pending"] = True
+    return redirect(authorization_url)
+
+
+@profile_bp.post("/google/disconnect")
+def disconnect_google():
+    _client, _profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    try:
+        unlink_google(session)
+    except AccountError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(
+            "Google account disconnected. Your email and password still work.",
+            "success",
+        )
+
+    return redirect(url_for("profile.edit"))
