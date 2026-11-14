@@ -40,6 +40,7 @@
             {% set overview_active = ep in ('dashboard.index', 'dashboard.analyst', 'dashboard.admin') %}
             {% set scan_active = ep in ('dashboard.scan', 'dashboard.admin_scan') %}
             {% set users_active = ep == 'dashboard.users' %}
+            {% set system_active = ep == 'dashboard.system_health' %}
             {% set audit_active = ep == 'dashboard.audit_log' %}
             {% set assessments_active = ep in ('dashboard.assessments', 'dashboard.admin_assessments') %}
             {% set insights_active = ep in ('dashboard.insights', 'dashboard.admin_insights') %}
@@ -90,8 +91,8 @@
                         <span class="sidebar-text">Risk insights</span>
                     </a>
                     {% if user.role == 'admin' %}
-                    <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium {{ idle_link }}" href="{{ url_for('dashboard.admin') }}#system" data-sidebar-link>
-                        <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium {% if system_active %}{{ active_link }}{% else %}{{ idle_link }}{% endif %}" href="{{ url_for('dashboard.system_health') }}" data-sidebar-link>
+                        <svg class="h-[18px] w-[18px]{% if system_active %} text-cyan{% endif %}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M3 12h4l2.5-6 5 12 2.5-6h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         <span class="sidebar-text">System health</span>

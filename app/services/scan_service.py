@@ -20,6 +20,7 @@ import ipaddress
 import os
 import re
 import socket
+import time
 from typing import Any
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -28,7 +29,7 @@ import dns.resolver
 import requests
 import tldextract
 
-__all__ = ["ScanError", "scan_url"]
+__all__ = ["ScanError", "health_check", "scan_url"]
 
 
 class ScanError(ValueError):
@@ -524,6 +525,44 @@ def _virustotal(host: str, domain_info: dict[str, Any], normalized: str) -> dict
 
     result["error"] = last_error or "VirusTotal lookup failed."
     return result
+
+
+def health_check() -> dict[str, Any]:
+    """Run an offline self-test of the heuristic engine.
+
+    Exercises tldextract, leetspeak normalization, brand tracking, and the
+    credential-form regex without touching the network.
+    """
+    started = time.perf_counter()
+    try:
+        extracted = _extractor("secure-paypa1-login.xyz")
+        deleet = _deleet("paypa1")
+        brand_hit = any(brand in deleet for brand in _BRAND_DOMAINS)
+        password_hit = bool(_PASSWORD_FIELD.search("<input type=password>"))
+
+        if not (
+            extracted.domain
+            and extracted.suffix == "xyz"
+            and brand_hit
+            and password_hit
+        ):
+            raise RuntimeError("Heuristic rules returned an unexpected result.")
+
+        return {
+            "ok": True,
+            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "detail": (
+                f"{len(_KEYWORDS)} keywords, "
+                f"{len(_BRAND_DOMAINS)} brands, "
+                f"{len(_SUSPICIOUS_TLDS)} risky TLDs loaded."
+            ),
+        }
+    except Exception:
+        return {
+            "ok": False,
+            "latency_ms": round((time.perf_counter() - started) * 1000),
+            "detail": "The heuristic engine failed its self-test.",
+        }
 
 
 def scan_url(raw: str) -> dict[str, Any]:

@@ -30,6 +30,7 @@ from app.services.audit_store import (
     record_event,
 )
 from app.services.auth_service import supabase_for_session
+from app.services.system_health import collect_health
 from app.services.pdf_report import assessment_pdf, insights_pdf
 from app.services.scan_service import ScanError, scan_url
 
@@ -719,6 +720,34 @@ def audit_log():
     )
 
 
+@dashboard_bp.get("/admin/system")
+def system_health():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    health_error = None
+    try:
+        health = collect_health(
+            client=_store_client(),
+            force=request.args.get("refresh") == "1",
+        )
+    except Exception as exc:
+        current_app.logger.exception("Could not collect system health")
+        health = None
+        health_error = (
+            "System telemetry could not be collected right now. "
+            "Please try again."
+        )
+
+    return render_template(
+        "admin/system.html",
+        user=user,
+        health=health,
+        health_error=health_error,
+    )
+
+
 @dashboard_bp.get("/assessments/<assessment_id>/export.pdf")
 def assessment_export(assessment_id):
     user = _current_user()
@@ -852,6 +881,12 @@ def admin():
         current_app.logger.warning("Could not load audit events: %s", exc)
         audit_error = str(exc)
 
+    try:
+        health = collect_health(client=client)
+    except Exception:
+        current_app.logger.exception("Could not collect system health")
+        health = None
+
     return render_template(
         "admin/dashboard.html",
         user=user,
@@ -863,4 +898,5 @@ def admin():
         email_error=email_error,
         audit_events=audit_events,
         audit_error=audit_error,
+        health=health,
     )

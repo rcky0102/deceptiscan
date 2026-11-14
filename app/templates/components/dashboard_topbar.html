@@ -7,7 +7,7 @@
 
     <div class="min-w-0">
         <p class="text-[0.6rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">{% if user.role == 'admin' %}Administration{% else %}Workspace{% endif %}</p>
-        <p class="truncate font-display text-[0.92rem] font-semibold text-[#EAF5FF]">{% if request.endpoint in ('dashboard.scan', 'dashboard.admin_scan') %}New scan{% elif request.endpoint in ('dashboard.assessments', 'dashboard.admin_assessments') %}Recent assessments{% elif request.endpoint in ('dashboard.insights', 'dashboard.admin_insights') %}Risk insights{% elif request.endpoint == 'dashboard.users' %}User management{% elif user.role == 'admin' %}Admin console{% else %}Threat overview{% endif %}</p>
+        <p class="truncate font-display text-[0.92rem] font-semibold text-[#EAF5FF]">{% if request.endpoint in ('dashboard.scan', 'dashboard.admin_scan') %}New scan{% elif request.endpoint in ('dashboard.assessments', 'dashboard.admin_assessments') %}Recent assessments{% elif request.endpoint in ('dashboard.insights', 'dashboard.admin_insights') %}Risk insights{% elif request.endpoint == 'dashboard.users' %}User management{% elif request.endpoint == 'dashboard.system_health' %}System health{% elif request.endpoint == 'dashboard.audit_log' %}Audit log{% elif user.role == 'admin' %}Admin console{% else %}Threat overview{% endif %}</p>
     </div>
 
     <div class="ml-auto flex items-center gap-2 sm:gap-3">

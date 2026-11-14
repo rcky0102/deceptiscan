@@ -116,26 +116,46 @@
             </div>
         </section>
         <div class="space-y-4">
+            {% set health_tone = {
+                'operational': {'chip': 'border-low/25 bg-low/10 text-[#9CF4D2]', 'dot': 'bg-low', 'text': 'text-[#9CF4D2]'},
+                'degraded': {'chip': 'border-medium/25 bg-medium/10 text-[#FFD79A]', 'dot': 'bg-medium', 'text': 'text-[#FFD79A]'},
+                'outage': {'chip': 'border-high/25 bg-high/10 text-[#FFB3C2]', 'dot': 'bg-high', 'text': 'text-[#FFB3C2]'}
+            } %}
+            {% set health_style = health_tone.get(health.status, health_tone['degraded']) if health else health_tone['degraded'] %}
             <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" id="system" aria-labelledby="system-title">
                 <div class="flex items-center justify-between gap-3">
                     <div>
                         <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="system-title">System health</h2>
-                        <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Live demo telemetry</p>
+                        <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">{% if health %}Live telemetry · {{ health.checked_at }}{% else %}Telemetry unavailable{% endif %}</p>
                     </div>
-                    <span class="inline-flex items-center gap-1.5 rounded-full border border-low/25 bg-low/10 px-2.5 py-1 text-[0.58rem] font-semibold tracking-[0.08em] text-[#9CF4D2] uppercase"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Operational</span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.58rem] font-semibold tracking-[0.08em] uppercase {{ health_style.chip }}">
+                        <span class="h-1.5 w-1.5 rounded-full {{ health_style.dot }}"></span>
+                        {{ health.status_label if health else 'Unknown' }}
+                    </span>
                 </div>
-                <ul class="mt-5 space-y-4">
-                    <li>
-                        <div class="mb-1.5 flex justify-between text-[0.75rem]"><span class="text-[#A9BED9]">API availability</span><span class="font-mono text-[0.68rem] text-low">99.98%</span></div>
-                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full w-[99%] rounded-full bg-gradient-to-r from-low to-low/30"></div></div>
+                {% if health %}
+                <ul class="mt-5 space-y-3.5">
+                    {% for component in health.components %}
+                    {% set component_style = health_tone.get(component.status, health_tone['degraded']) %}
+                    <li class="flex items-center justify-between gap-3 text-[0.75rem]">
+                        <span class="inline-flex min-w-0 items-center gap-2 text-[#A9BED9]">
+                            <span class="h-1.5 w-1.5 shrink-0 rounded-full {{ component_style.dot }}" aria-hidden="true"></span>
+                            <span class="truncate">{{ component.name }}</span>
+                        </span>
+                        <span class="shrink-0 font-mono text-[0.68rem] {{ component_style.text }}">{{ component.value }}</span>
                     </li>
-                    <li>
-                        <div class="mb-1.5 flex justify-between text-[0.75rem]"><span class="text-[#A9BED9]">Heuristic engine</span><span class="text-[0.68rem] text-[#9CF4D2]">Online</span></div>
-                        <div class="h-1.5 overflow-hidden rounded-full bg-white/[0.05]"><div class="h-full w-full rounded-full bg-gradient-to-r from-cyan to-cyan/25"></div></div>
-                    </li>
-                    <li class="flex items-center justify-between text-[0.75rem]"><span class="text-[#A9BED9]">Database response</span><span class="font-mono text-[0.68rem] text-[#8199B8]">42 ms</span></li>
-                    <li class="flex items-center justify-between text-[0.75rem]"><span class="text-[#A9BED9]">Assessment queue</span><span class="font-mono text-[0.68rem] text-[#8199B8]">0 pending</span></li>
+                    {% endfor %}
                 </ul>
+                <div class="mt-4 flex items-center justify-between border-t border-cyan/[0.08] pt-3.5 text-[0.72rem]">
+                    <span class="text-[#6F87A6]">Uptime {{ health.uptime_label }}</span>
+                    <a class="font-semibold text-[#8FE9FF] transition-colors hover:text-cyan-soft" href="{{ url_for('dashboard.system_health') }}">View details →</a>
+                </div>
+                {% else %}
+                <div class="mt-5 rounded-xl border border-medium/20 bg-medium/[0.06] px-4 py-6 text-center text-[0.76rem] text-[#FFD79A]">
+                    Health checks could not be completed.
+                    <a class="font-semibold text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.system_health', refresh=1) }}">Retry</a>
+                </div>
+                {% endif %}
             </section>
             <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="actions-title">
                 <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="actions-title">Administrative actions</h2>
