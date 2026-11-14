@@ -240,6 +240,76 @@
         <p class="mt-3 text-[0.72rem] leading-[1.55] text-[#6F87A6]">This account signs in with Google only. Add a password or another method before disconnecting Google.</p>
         {% endif %}
     </section>
+
+    <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5 sm:p-6" aria-labelledby="mfa-title">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-cyan/10 pb-4">
+            <div>
+                <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="mfa-title">Two-factor authentication</h2>
+                <p class="mt-1 text-[0.76rem] leading-[1.55] text-[#6F87A6]">Require a rotating code from an authenticator app when you sign in.</p>
+            </div>
+            {% if mfa.enabled %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-low/25 bg-low/10 px-3 py-1.5 text-[0.62rem] font-semibold tracking-[0.06em] text-[#9CF4D2] uppercase"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Enabled</span>
+            {% else %}
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-cyan/15 bg-azure/10 px-3 py-1.5 text-[0.62rem] font-semibold tracking-[0.06em] text-[#8FA9C6] uppercase">Off</span>
+            {% endif %}
+        </div>
+
+        {% if mfa.error %}
+        <div class="mt-4 rounded-xl border border-medium/25 bg-medium/[0.08] px-4 py-3 text-[0.76rem] leading-[1.55] text-[#FFD79A]">{{ mfa.error }}</div>
+        {% elif mfa.enabled %}
+        <div class="mt-4 space-y-3">
+            {% for factor in mfa.factors %}
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan/[0.08] bg-white/[0.02] px-4 py-3.5">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan/15 bg-azure/15 text-[#9DDEF6]" aria-hidden="true">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                            <rect x="6.5" y="3.5" width="11" height="17" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M10 17.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                            <path d="M9.5 7.5h5M9.5 10.5h5M9.5 13.5h3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>
+                        </svg>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="truncate text-[0.84rem] font-semibold text-[#EAF5FF]">{{ factor.friendly_name }}</p>
+                        <p class="text-[0.72rem] text-[#6F87A6]">Added {{ factor.created_at or 'recently' }}</p>
+                    </div>
+                </div>
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-low/25 bg-low/10 px-2.5 py-1 text-[0.58rem] font-semibold tracking-[0.06em] text-[#9CF4D2] uppercase"><span class="h-1.5 w-1.5 rounded-full bg-low"></span>Active</span>
+            </div>
+            {% endfor %}
+
+            <form class="flex flex-wrap items-end gap-2 rounded-xl border border-high/15 bg-high/[0.04] p-4" method="post" action="{{ url_for('profile.disable_mfa_route') }}" novalidate>
+                {% if mfa.current_level != 'aal2' %}
+                <label class="min-w-[180px] flex-1" for="mfa-disable-code">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#8FA9C6] uppercase">Current code</span>
+                    <input class="field-input text-center font-mono tracking-[0.4em]" id="mfa-disable-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000">
+                </label>
+                {% endif %}
+                <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-high/25 bg-high/10 px-3.5 py-2.5 text-[0.75rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">Disable 2FA</button>
+            </form>
+            <p class="text-[0.72rem] leading-[1.55] text-[#6F87A6]">Disabling removes the authenticator from your account. You can set it up again at any time.</p>
+        </div>
+        {% else %}
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan/[0.08] bg-white/[0.02] px-4 py-3.5">
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-cyan/15 bg-[#061125]/70 text-[#8FA9C6]" aria-hidden="true">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none">
+                        <rect x="6.5" y="3.5" width="11" height="17" rx="2.2" stroke="currentColor" stroke-width="1.6"/>
+                        <path d="M10 17.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                        <path d="M12 8v4M12 14.5v.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                    </svg>
+                </span>
+                <div class="min-w-0">
+                    <p class="text-[0.84rem] font-semibold text-[#EAF5FF]">Authenticator app</p>
+                    <p class="text-[0.72rem] text-[#6F87A6]">Not configured yet</p>
+                </div>
+            </div>
+            <form method="post" action="{{ url_for('profile.enroll_mfa') }}">
+                <button class="inline-flex items-center justify-center gap-2 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-3.5 py-2 text-[0.75rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Enable 2FA</button>
+            </form>
+        </div>
+        <p class="mt-3 text-[0.72rem] leading-[1.55] text-[#6F87A6]">You’ll scan a QR code with an authenticator app, then confirm a 6-digit code.</p>
+        {% endif %}
+    </section>
 </div>
 {% endblock %}
 

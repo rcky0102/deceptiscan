@@ -14,10 +14,14 @@ from flask import (
 from app.models import Profile, ProfileError
 from app.services.auth_service import (
     AccountError,
+    begin_mfa_enrollment,
+    disable_mfa,
     google_account_status,
+    mfa_status,
     start_google_link,
     supabase_for_session,
     unlink_google,
+    verify_mfa_enrollment,
 )
 from app.services.profile_service import session_user, validate_profile_fields
 
@@ -58,6 +62,7 @@ def edit():
         form={},
         saved=request.args.get("saved") == "1",
         google=google_account_status(session),
+        mfa=mfa_status(session),
     )
 
 
@@ -125,6 +130,7 @@ def save():
         form=request.form,
         error=error,
         google=google_account_status(session),
+        mfa=mfa_status(session),
     )
 
 
@@ -163,6 +169,78 @@ def disconnect_google():
     else:
         flash(
             "Google account disconnected. Your email and password still work.",
+            "success",
+        )
+
+    return redirect(url_for("profile.edit"))
+
+
+@profile_bp.post("/2fa/enroll")
+def enroll_mfa():
+    _client, profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    try:
+        setup = begin_mfa_enrollment(session)
+    except AccountError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("profile.edit"))
+
+    user = session_user(profile, session["user"].get("email", ""))
+    return render_template(
+        "profile/mfa_setup.html",
+        user=user,
+        profile=profile,
+        setup=setup,
+        error=None,
+    )
+
+
+@profile_bp.post("/2fa/verify")
+def verify_mfa():
+    _client, profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    factor_id = (request.form.get("factor_id") or "").strip()
+    code = (request.form.get("code") or "").strip()
+
+    try:
+        verify_mfa_enrollment(session, factor_id=factor_id, code=code)
+    except AccountError as exc:
+        user = session_user(profile, session["user"].get("email", ""))
+        return render_template(
+            "profile/mfa_setup.html",
+            user=user,
+            profile=profile,
+            setup={"factor_id": factor_id, "qr_code": None, "secret": None},
+            error=str(exc),
+        )
+
+    flash(
+        "Two-factor authentication is on. You will be asked for a code when "
+        "you sign in.",
+        "success",
+    )
+    return redirect(url_for("profile.edit"))
+
+
+@profile_bp.post("/2fa/disable")
+def disable_mfa_route():
+    _client, _profile, response = _current_profile()
+    if response is not None:
+        return response
+
+    code = (request.form.get("code") or "").strip()
+
+    try:
+        disable_mfa(session, code=code)
+    except AccountError as exc:
+        flash(str(exc), "error")
+    else:
+        flash(
+            "Two-factor authentication has been disabled for your account.",
             "success",
         )
 

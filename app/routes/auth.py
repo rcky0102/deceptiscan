@@ -16,6 +16,7 @@ from app.services.auth_service import (
     authenticate_account,
     complete_google_link,
     complete_google_oauth,
+    complete_mfa_login,
     complete_profile_setup,
     get_pending_oauth,
     register_account,
@@ -61,11 +62,27 @@ def _store_auth_tokens(result):
         session["refresh_token"] = result.refresh_token
 
 
+def _begin_mfa_challenge(result, *, remember):
+    """Park the aal1 session until the authenticator code is verified."""
+    session.clear()
+    session["mfa_pending"] = {
+        "access_token": result.access_token,
+        "refresh_token": result.refresh_token,
+        "factor_id": result.mfa_factor_id,
+        "user_id": result.profile.id,
+        "email": result.email,
+        "remember": bool(remember),
+    }
+    return redirect(url_for("auth.mfa_verify"))
+
+
 @auth_bp.route("/login", methods=["GET", "POST"])
 def login():
     current_user = session.get("user")
     if current_user:
         return redirect(url_for(dashboard_endpoint(current_user)))
+    if session.get("mfa_pending"):
+        return redirect(url_for("auth.mfa_verify"))
 
     error = OAUTH_ERRORS.get(request.args.get("oauth_error", ""))
 
@@ -81,6 +98,11 @@ def login():
             except AccountError as exc:
                 error = str(exc)
             else:
+                if result.mfa_factor_id:
+                    return _begin_mfa_challenge(
+                        result,
+                        remember=bool(request.form.get("remember")),
+                    )
                 session.clear()
                 _store_auth_tokens(result)
                 session["user"] = session_user(result.profile, result.email)
@@ -222,6 +244,9 @@ def oauth_callback():
         session["oauth_setup"] = result.setup_token
         return redirect(url_for("auth.complete_profile"))
 
+    if result.mfa_factor_id:
+        return _begin_mfa_challenge(result, remember=True)
+
     session.clear()
     _store_auth_tokens(result)
     session["user"] = session_user(result.profile, result.email)
@@ -310,6 +335,40 @@ def complete_profile_submit():
     session["user"] = session_user(result.profile, result.email)
     session.permanent = True
     return redirect(url_for(dashboard_endpoint(session["user"])))
+
+
+@auth_bp.route("/auth/mfa", methods=["GET", "POST"])
+def mfa_verify():
+    pending = session.get("mfa_pending")
+    if not pending:
+        return redirect(url_for("auth.login"))
+
+    error = None
+    if request.method == "POST":
+        code = (request.form.get("code") or "").strip()
+        try:
+            result = complete_mfa_login(session, code=code)
+        except AccountError as exc:
+            error = str(exc)
+        else:
+            remember = bool(pending.get("remember"))
+            session.clear()
+            _store_auth_tokens(result)
+            session["user"] = session_user(result.profile, result.email)
+            session.permanent = remember
+            return redirect(url_for(dashboard_endpoint(session["user"])))
+
+    return render_template(
+        "auth/mfa.html",
+        error=error,
+        email=pending.get("email", ""),
+    )
+
+
+@auth_bp.post("/auth/mfa/cancel")
+def mfa_cancel():
+    session.pop("mfa_pending", None)
+    return redirect(url_for("auth.login"))
 
 
 @auth_bp.route("/logout", methods=["GET", "POST"])

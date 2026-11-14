@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import base64
+import io
 import logging
 import secrets
 import threading
 import time
 from dataclasses import dataclass, field
 
+import segno
 from supabase import ClientOptions, create_client
 from supabase_auth import SyncSupportedStorage
 
@@ -27,16 +30,21 @@ __all__ = [
     "PendingOAuth",
     "RegistrationResult",
     "authenticate_account",
+    "begin_mfa_enrollment",
     "complete_google_link",
     "complete_google_oauth",
+    "complete_mfa_login",
     "complete_profile_setup",
+    "disable_mfa",
     "get_pending_oauth",
     "google_account_status",
+    "mfa_status",
     "register_account",
     "start_google_link",
     "start_google_oauth",
     "supabase_for_session",
     "unlink_google",
+    "verify_mfa_enrollment",
 ]
 
 logger = logging.getLogger(__name__)
@@ -52,6 +60,7 @@ class AuthResult:
     email: str
     access_token: str | None = None
     refresh_token: str | None = None
+    mfa_factor_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -69,6 +78,7 @@ class OAuthSignInResult:
     last_name: str = ""
     access_token: str | None = None
     refresh_token: str | None = None
+    mfa_factor_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -200,6 +210,90 @@ def _friendly_auth_error(exc: Exception) -> str:
     return "Something went wrong. Please try again."
 
 
+def _friendly_mfa_error(exc: Exception) -> str:
+    message = str(exc).lower()
+
+    if "invalid" in message or "expired" in message or "code" in message:
+        return "That code is invalid or has expired. Please try again."
+    if "not found" in message or "factor not found" in message:
+        return "That authenticator could not be found. Refresh and try again."
+    if "aal2" in message or "assurance" in message or "insufficient" in message:
+        return "Verify your authenticator app before making this change."
+    if "mfa" in message and ("disabled" in message or "not enabled" in message):
+        return (
+            "Two-factor authentication is not enabled for this project. "
+            "Contact an administrator."
+        )
+    if "rate limit" in message or "too many" in message:
+        return "Too many attempts. Please wait a moment and try again."
+
+    logger.warning("Unhandled Supabase MFA error: %s", exc)
+    return "The authenticator request could not be completed. Please try again."
+
+
+def _verified_totp_factor(auth_user) -> str | None:
+    """Return the id of the user's first verified TOTP factor, if any."""
+    for factor in getattr(auth_user, "factors", None) or []:
+        factor_type = str(getattr(factor, "factor_type", "") or "").lower()
+        status = str(getattr(factor, "status", "") or "").lower()
+        if factor_type == "totp" and status == "verified":
+            factor_id = getattr(factor, "id", None)
+            if factor_id:
+                return str(factor_id)
+    return None
+
+
+def _qr_data_uri(qr_code: str) -> str:
+    """Return a browser-safe data URI for the TOTP QR code.
+
+    Supabase returns a raw SVG string and ``supabase-py`` prefixes it as a
+    non-base64 data URI. SVG fill colors contain ``#``, which browsers treat as
+    a URL fragment, truncating the image and producing an unscannable QR code.
+    Base64 encoding preserves the full markup.
+    """
+    if not qr_code:
+        return ""
+
+    payload = qr_code
+    if payload.startswith("data:"):
+        header, _, data = payload.partition(",")
+        if ";base64" in header:
+            return payload
+        payload = data
+
+    encoded = base64.b64encode(payload.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded}"
+
+
+def _totp_qr_data_uri(uri: str, fallback: str = "") -> str:
+    """Render a crisp PNG QR from the otpauth URI locally.
+
+    Authenticator apps scan a raster QR with pixel-aligned modules and a proper
+    quiet zone far more reliably than a provider-supplied SVG that the browser
+    scales. Falls back to Supabase's QR when the URI is unavailable.
+    """
+    if not uri:
+        return _qr_data_uri(fallback)
+
+    try:
+        qr = segno.make_qr(uri, error="m")
+        buffer = io.BytesIO()
+        qr.save(
+            buffer,
+            kind="png",
+            scale=10,
+            border=4,
+            dark="black",
+            light="white",
+        )
+    except Exception:
+        logger.warning("Could not render TOTP QR locally", exc_info=True)
+        return _qr_data_uri(fallback)
+
+    encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
+    return f"data:image/png;base64,{encoded}"
+
+
 def _profile_payload(
     *,
     first_name: str,
@@ -327,6 +421,7 @@ def complete_google_oauth(flask_session, *, auth_code: str) -> OAuthSignInResult
             email=email,
             access_token=auth_session.access_token,
             refresh_token=auth_session.refresh_token,
+            mfa_factor_id=_verified_totp_factor(auth_user),
         )
 
     # Google sign-up does not supply the address/contact fields required by
@@ -538,6 +633,258 @@ def unlink_google(flask_session) -> None:
         client.auth.unlink_identity(google_identity)
     except Exception as exc:
         raise AccountError(_friendly_auth_error(exc)) from exc
+
+
+def mfa_status(flask_session) -> dict:
+    """Describe the signed-in user's authenticator-app enrollment."""
+    status = {
+        "enabled": False,
+        "factors": [],
+        "current_level": None,
+        "next_level": None,
+        "error": None,
+    }
+
+    client = supabase_for_session(flask_session)
+    if client is None:
+        status["error"] = (
+            "Your session expired. Sign in again to manage two-factor "
+            "authentication."
+        )
+        return status
+
+    try:
+        response = client.auth.get_user()
+    except Exception:
+        logger.warning("Could not load MFA factors", exc_info=True)
+        status["error"] = "Two-factor settings could not be loaded right now."
+        return status
+
+    auth_user = getattr(response, "user", None)
+    factors = []
+    for factor in getattr(auth_user, "factors", None) or []:
+        factor_type = str(getattr(factor, "factor_type", "") or "").lower()
+        factor_status = str(getattr(factor, "status", "") or "").lower()
+        if factor_type != "totp" or factor_status != "verified":
+            continue
+
+        created = getattr(factor, "created_at", None)
+        if hasattr(created, "strftime"):
+            created_label = created.strftime("%b %d, %Y")
+        else:
+            created_label = str(created or "")[:10]
+
+        factors.append(
+            {
+                "id": str(getattr(factor, "id", "")),
+                "friendly_name": getattr(factor, "friendly_name", None)
+                or "Authenticator app",
+                "created_at": created_label,
+            }
+        )
+
+    status["factors"] = factors
+    status["enabled"] = bool(factors)
+
+    try:
+        aal = client.auth.mfa.get_authenticator_assurance_level()
+        status["current_level"] = aal.current_level
+        status["next_level"] = aal.next_level
+    except Exception:
+        logger.debug("Could not read authenticator assurance level")
+
+    return status
+
+
+def begin_mfa_enrollment(
+    flask_session, *, friendly_name: str = "Authenticator app"
+) -> dict:
+    """Create an unverified TOTP factor and return its setup details."""
+    client = supabase_for_session(flask_session)
+    if client is None:
+        raise AccountError(
+            "Your session expired. Sign in again to enable two-factor "
+            "authentication."
+        )
+
+    # Clear abandoned enrollments so the user starts from a clean state.
+    try:
+        existing = client.auth.mfa.list_factors()
+        for factor in existing.all:
+            factor_type = str(getattr(factor, "factor_type", "") or "").lower()
+            factor_status = str(getattr(factor, "status", "") or "").lower()
+            if factor_type == "totp" and factor_status == "unverified":
+                try:
+                    client.auth.mfa.unenroll({"factor_id": factor.id})
+                except Exception:
+                    logger.debug("Could not remove stale MFA factor")
+    except Exception:
+        logger.debug("Could not inspect existing MFA factors")
+
+    try:
+        response = client.auth.mfa.enroll(
+            {
+                "factor_type": "totp",
+                "friendly_name": friendly_name,
+                "issuer": "DeceptiScan",
+            }
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_mfa_error(exc)) from exc
+
+    totp = getattr(response, "totp", None)
+    if totp is None:
+        raise AccountError(
+            "The authenticator could not be created. Please try again."
+        )
+
+    return {
+        "factor_id": str(response.id),
+        "friendly_name": response.friendly_name or friendly_name,
+        "qr_code": _totp_qr_data_uri(totp.uri, totp.qr_code),
+        "secret": totp.secret,
+        "uri": totp.uri,
+    }
+
+
+def verify_mfa_enrollment(
+    flask_session, *, factor_id: str, code: str
+) -> None:
+    """Verify the first code for a newly enrolled authenticator."""
+    client = supabase_for_session(flask_session)
+    if client is None:
+        raise AccountError(
+            "Your session expired. Sign in again to enable two-factor "
+            "authentication."
+        )
+
+    code = (code or "").strip()
+    if not (len(code) == 6 and code.isdigit()):
+        raise AccountError(
+            "Enter the 6-digit code from your authenticator app."
+        )
+
+    try:
+        result = client.auth.mfa.challenge_and_verify(
+            {"factor_id": factor_id, "code": code}
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_mfa_error(exc)) from exc
+
+    flask_session["access_token"] = result.access_token
+    flask_session["refresh_token"] = result.refresh_token
+
+
+def disable_mfa(flask_session, *, code: str = "") -> None:
+    """Remove the user's authenticator, verifying with a code when needed."""
+    client = supabase_for_session(flask_session)
+    if client is None:
+        raise AccountError(
+            "Your session expired. Sign in again to disable two-factor "
+            "authentication."
+        )
+
+    try:
+        factors = client.auth.mfa.list_factors()
+    except Exception as exc:
+        raise AccountError(_friendly_mfa_error(exc)) from exc
+
+    totp = factors.totp[0] if factors.totp else None
+    if totp is None:
+        raise AccountError(
+            "Two-factor authentication is not enabled on this account."
+        )
+
+    try:
+        aal = client.auth.mfa.get_authenticator_assurance_level()
+        current_level = aal.current_level
+    except Exception:
+        current_level = None
+
+    if current_level != "aal2":
+        code = (code or "").strip()
+        if not (len(code) == 6 and code.isdigit()):
+            raise AccountError(
+                "Enter your current 6-digit code to disable two-factor "
+                "authentication."
+            )
+        try:
+            result = client.auth.mfa.challenge_and_verify(
+                {"factor_id": totp.id, "code": code}
+            )
+        except Exception as exc:
+            raise AccountError(_friendly_mfa_error(exc)) from exc
+
+        flask_session["access_token"] = result.access_token
+        flask_session["refresh_token"] = result.refresh_token
+
+    try:
+        client.auth.mfa.unenroll({"factor_id": totp.id})
+    except Exception as exc:
+        raise AccountError(_friendly_mfa_error(exc)) from exc
+
+
+def complete_mfa_login(flask_session, *, code: str) -> AuthResult:
+    """Verify the authenticator code for a pending password/Google login."""
+    pending = flask_session.get("mfa_pending") or {}
+    access_token = pending.get("access_token")
+    refresh_token = pending.get("refresh_token")
+    factor_id = pending.get("factor_id")
+    user_id = pending.get("user_id")
+    email = pending.get("email") or ""
+
+    if not access_token or not refresh_token or not factor_id or not user_id:
+        raise AccountError(
+            "Your verification session expired. Sign in again."
+        )
+
+    code = (code or "").strip()
+    if not (len(code) == 6 and code.isdigit()):
+        raise AccountError(
+            "Enter the 6-digit code from your authenticator app."
+        )
+
+    client = _session_client()
+    try:
+        auth_response = client.auth.set_session(access_token, refresh_token)
+    except Exception as exc:
+        raise AccountError(
+            "Your verification session expired. Sign in again."
+        ) from exc
+
+    refreshed = getattr(auth_response, "session", None)
+    if refreshed is not None:
+        pending["access_token"] = refreshed.access_token
+        pending["refresh_token"] = refreshed.refresh_token
+        flask_session["mfa_pending"] = pending
+
+    try:
+        result = client.auth.mfa.challenge_and_verify(
+            {"factor_id": factor_id, "code": code}
+        )
+    except Exception as exc:
+        raise AccountError(_friendly_mfa_error(exc)) from exc
+
+    profile = _profile_for(user_id, client)
+    if profile is None:
+        profile = _profile_for(user_id, supabase)
+
+    if profile is None:
+        raise AccountError(
+            "No profile is linked to this account. Contact an administrator."
+        )
+
+    if profile.is_archived:
+        raise AccountError(
+            "This account has been archived. Contact an administrator."
+        )
+
+    return AuthResult(
+        profile=profile,
+        email=email,
+        access_token=result.access_token,
+        refresh_token=result.refresh_token,
+    )
 
 
 def get_pending_oauth(token: str | None) -> PendingOAuth | None:
@@ -811,4 +1158,5 @@ def authenticate_account(*, email: str, password: str) -> AuthResult:
         email=getattr(auth_user, "email", None) or email,
         access_token=getattr(auth_session, "access_token", None),
         refresh_token=getattr(auth_session, "refresh_token", None),
+        mfa_factor_id=_verified_totp_factor(auth_user),
     )

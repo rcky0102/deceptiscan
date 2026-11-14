@@ -1,0 +1,108 @@
+{% extends 'layouts/dashboard.html' %}
+
+{% block title %}Set up two-factor authentication — DeceptiScan{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 pt-1">
+        <div>
+            <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Account security</p>
+            <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">Set up two-factor authentication.</h1>
+            <p class="mt-2 max-w-[560px] text-[0.88rem] leading-[1.6] text-muted">Add an authenticator app so a stolen password alone cannot sign in to your account.</p>
+        </div>
+        <a class="inline-flex items-center gap-2 rounded-[10px] border border-cyan/15 bg-azure/10 px-4 py-2.5 text-[0.8rem] font-medium text-[#C9DDF4] transition-colors hover:border-cyan/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('profile.edit') }}">Cancel</a>
+    </div>
+
+    {% if error %}
+    <div class="flex items-start gap-3 rounded-xl border border-high/30 bg-high/10 px-4 py-3.5" role="alert">
+        <svg class="mt-0.5 h-5 w-5 shrink-0 text-high" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M12 7.5v5.5M12 16.5v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <p class="text-[0.82rem] leading-[1.55] text-[#FFB3C2]">{{ error }}</p>
+    </div>
+    {% endif %}
+
+    <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5 sm:p-6">
+        <ol class="space-y-5">
+            <li class="flex gap-3">
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/15 font-mono text-[0.68rem] font-semibold text-[#9DDEF6]">1</span>
+                <div class="min-w-0">
+                    <p class="text-[0.86rem] font-semibold text-[#EAF5FF]">Scan the QR code</p>
+                    <p class="mt-1 text-[0.76rem] leading-[1.55] text-[#6F87A6]">Use Google Authenticator, Microsoft Authenticator, 1Password, or any TOTP-compatible app.</p>
+                </div>
+            </li>
+            <li class="flex gap-3">
+                <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan/20 bg-azure/15 font-mono text-[0.68rem] font-semibold text-[#9DDEF6]">2</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-[0.86rem] font-semibold text-[#EAF5FF]">Enter the 6-digit code</p>
+                    <p class="mt-1 text-[0.76rem] leading-[1.55] text-[#6F87A6]">The app shows a rotating code. Enter the current one to finish.</p>
+                </div>
+            </li>
+        </ol>
+
+        <div class="mt-6 grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+            {% if setup.qr_code %}
+            <div class="mx-auto w-fit rounded-2xl border border-cyan/15 bg-white p-4 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.8)]">
+                <img class="block h-52 w-52 bg-white sm:h-56 sm:w-56" src="{{ setup.qr_code }}" alt="QR code for your DeceptiScan authenticator" loading="eager" decoding="async" style="image-rendering: pixelated">
+            </div>
+            {% else %}
+            <div class="mx-auto grid h-44 w-44 place-items-center rounded-2xl border border-cyan/15 bg-[#061125]/60 text-center text-[0.72rem] text-[#6F87A6]">
+                QR code hidden.<br>Enter the latest code.
+            </div>
+            {% endif %}
+
+            <div class="min-w-0">
+                {% if setup.secret %}
+                <p class="text-[0.64rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Manual setup key</p>
+                <div class="mt-1.5 flex items-center gap-2">
+                    <code class="min-w-0 flex-1 break-all rounded-lg border border-cyan/15 bg-[#061125]/70 px-3 py-2 font-mono text-[0.75rem] text-[#B9EEFF]" id="mfa-secret">{{ setup.secret }}</code>
+                    <button class="shrink-0 rounded-lg border border-cyan/15 bg-azure/10 px-2.5 py-2 text-[0.7rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-copy-target="mfa-secret">Copy</button>
+                </div>
+                <p class="mt-2 text-[0.7rem] leading-[1.5] text-[#6F87A6]">Can’t scan? Choose “enter setup key manually” in your app and paste this key.</p>
+                {% else %}
+                <p class="text-[0.76rem] leading-[1.55] text-[#8199B8]">Your authenticator was created. Enter the current code from your app to finish enabling it.</p>
+                {% endif %}
+
+                <form class="mt-4 space-y-3" method="post" action="{{ url_for('profile.verify_mfa') }}" novalidate>
+                    <input type="hidden" name="factor_id" value="{{ setup.factor_id }}">
+                    <label class="field-label" for="mfa-setup-code">Verification code</label>
+                    <input
+                        class="field-input text-center font-mono text-[1.25rem] tracking-[0.5em]"
+                        id="mfa-setup-code"
+                        name="code"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxlength="6"
+                        placeholder="000000"
+                        autofocus
+                        required
+                    >
+                    <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[11px] text-[0.86rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Verify and enable 2FA</button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <p class="text-center text-[0.7rem] leading-[1.5] text-[#5F7897]">Keep a backup of your setup key in a safe place. If you lose access to the app, an administrator must reset 2FA.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+<script>
+    document.querySelectorAll("[data-copy-target]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            var target = document.getElementById(button.dataset.copyTarget);
+            if (!target || !navigator.clipboard) return;
+            navigator.clipboard.writeText(target.textContent.trim()).then(function () {
+                var original = button.textContent;
+                button.textContent = "Copied";
+                setTimeout(function () { button.textContent = original; }, 1500);
+            });
+        });
+    });
+</script>
+{% endblock %}
