@@ -5,8 +5,17 @@ from __future__ import annotations
 import hmac
 import secrets
 from html import escape
+from urllib.parse import urlsplit, urlunsplit
 
-from flask import Flask, abort, g, jsonify, request, session
+from flask import (
+    Flask,
+    abort,
+    g,
+    jsonify,
+    redirect,
+    request,
+    session,
+)
 from markupsafe import Markup
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
@@ -83,6 +92,11 @@ def _nonce() -> str:
     return nonce
 
 
+def _https_url() -> str:
+    parts = urlsplit(request.url)
+    return urlunsplit(("https", parts.netloc, parts.path, parts.query, ""))
+
+
 def init_security(app: Flask) -> None:
     """Register CSRF checks, template helpers, and response headers."""
 
@@ -93,6 +107,14 @@ def init_security(app: Flask) -> None:
             "csrf_field": csrf_field,
             "csp_nonce": _nonce,
         }
+
+    @app.before_request
+    def enforce_https():
+        if not app.config.get("FORCE_HTTPS"):
+            return None
+        if request.is_secure:
+            return None
+        return redirect(_https_url(), code=308)
 
     @app.before_request
     def protect_from_csrf():

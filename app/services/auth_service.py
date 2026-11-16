@@ -22,6 +22,7 @@ from app.config.supabase import (
     supabase,
 )
 from app.models import Profile, admin_contact
+from app.services.text import FIELD_LIMITS, sanitize_text
 
 __all__ = [
     "AccountError",
@@ -321,17 +322,20 @@ def _profile_payload(
     barangay: str,
     street_address: str,
 ) -> dict:
+    def _clean(field: str, value: str | None) -> str:
+        return sanitize_text(value, FIELD_LIMITS[field])
+
     return {
         "role": "analyst",
-        "first_name": first_name,
-        "middle_name": middle_name,
-        "last_name": last_name,
-        "contact": contact,
-        "region": region,
-        "province": province,
-        "city": city,
-        "barangay": barangay,
-        "street_address": street_address,
+        "first_name": _clean("first_name", first_name),
+        "middle_name": _clean("middle_name", middle_name) or None,
+        "last_name": _clean("last_name", last_name),
+        "contact": _clean("contact", contact),
+        "region": _clean("region", region),
+        "province": _clean("province", province),
+        "city": _clean("city", city),
+        "barangay": _clean("barangay", barangay),
+        "street_address": _clean("street_address", street_address),
     }
 
 
@@ -1017,6 +1021,10 @@ def register_account(
 ) -> RegistrationResult:
     """Create a Supabase Auth user and its profile.
 
+    The plaintext password is only forwarded to Supabase Auth (GoTrue), which
+    hashes it with bcrypt before storing it in ``auth.users``. DeceptiScan
+    never persists or logs the password.
+
     Profile fields are sent as sign-up metadata so the
     ``on_auth_user_created`` trigger can create the profile even when email
     confirmation is required. A dedicated client is used so, when confirmation
@@ -1132,7 +1140,11 @@ def register_account(
 
 
 def authenticate_account(*, email: str, password: str) -> AuthResult:
-    """Sign in with email/password and return the matching active profile."""
+    """Sign in with email/password and return the matching active profile.
+
+    Password verification happens inside Supabase Auth against the stored
+    bcrypt hash; this app never hashes or stores credentials itself.
+    """
     client = create_supabase_client()
 
     try:

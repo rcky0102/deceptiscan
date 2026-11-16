@@ -14,6 +14,7 @@ from typing import Any
 from supabase import Client
 
 from app.config.supabase import supabase
+from app.services.text import FIELD_LIMITS, sanitize_text
 
 __all__ = [
     "ROLES",
@@ -158,7 +159,7 @@ class Profile:
         ):
             value = getattr(self, field_name)
             if isinstance(value, str):
-                value = value.strip()
+                value = sanitize_text(value, FIELD_LIMITS[field_name])
                 setattr(self, field_name, value or None)
 
         if self.role:
@@ -256,6 +257,10 @@ class Profile:
         for field_name, value in required.items():
             if not value or not str(value).strip():
                 errors[field_name] = "This field is required."
+            elif len(str(value)) > FIELD_LIMITS[field_name]:
+                errors[field_name] = (
+                    f"Use at most {FIELD_LIMITS[field_name]} characters."
+                )
 
         if self.role not in ROLES:
             errors["role"] = f"Role must be one of: {', '.join(ROLES)}."
@@ -387,6 +392,8 @@ class Profile:
         for field_name, value in fields.items():
             if isinstance(value, str):
                 value = value.strip() or None
+                if value and field_name in FIELD_LIMITS:
+                    value = sanitize_text(value, FIELD_LIMITS[field_name])
             payload[field_name] = value
 
         response = (

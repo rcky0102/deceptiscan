@@ -1,9 +1,8 @@
-import re
-
 from flask import (
     Blueprint,
     current_app,
     flash,
+    make_response,
     redirect,
     render_template,
     request,
@@ -22,7 +21,14 @@ from app.services.auth_service import (
     register_account,
     start_google_oauth,
 )
-from app.services.profile_service import session_user, validate_profile_fields
+from app.services.profile_service import (
+    EMAIL_MAX_LENGTH,
+    EMAIL_PATTERN,
+    session_user,
+    validate_password,
+    validate_profile_fields,
+)
+from app.services.text import clean_text
 from app.services.security_store import (
     check_login_cooldown,
     record_failed_login,
@@ -30,8 +36,6 @@ from app.services.security_store import (
 )
 
 auth_bp = Blueprint("auth", __name__)
-
-EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 OAUTH_ERRORS = {
     "expired": "Your Google sign-in expired. Please try again.",
@@ -44,7 +48,7 @@ def dashboard_endpoint(user):
 
 
 def _field(name):
-    return (request.form.get(name) or "").strip()
+    return clean_text(request.form.get(name))
 
 
 def _render_login_error(message):
@@ -76,6 +80,16 @@ def _client_ip():
 
 def _user_agent():
     return (request.headers.get("User-Agent") or "")[:512]
+
+
+def _cooldown_response(message, retry_after):
+    response = make_response(
+        _login_template(error=message, cooldown_remaining=retry_after)
+    )
+    response.status_code = 429
+    response.headers["Retry-After"] = str(max(1, int(retry_after or 1)))
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 def _login_template(*, error=None, cooldown_remaining=0):
@@ -117,7 +131,7 @@ def login():
         email = _field("email").lower()
         password = request.form.get("password") or ""
 
-        if not email or not password:
+        if not email or not password or len(email) > EMAIL_MAX_LENGTH:
             error = "Enter your email and password."
         else:
             cooldown = None
@@ -129,15 +143,12 @@ def login():
                 )
 
             if cooldown and cooldown["locked"]:
-                return (
-                    _login_template(
-                        error=(
-                            "Too many failed sign-in attempts. "
-                            "Sign-in is temporarily paused."
-                        ),
-                        cooldown_remaining=cooldown["retry_after"],
+                return _cooldown_response(
+                    (
+                        "Too many failed sign-in attempts. "
+                        "Sign-in is temporarily paused."
                     ),
-                    429,
+                    cooldown["retry_after"],
                 )
 
             try:
@@ -164,13 +175,7 @@ def login():
                         )
 
                 if cooldown_remaining:
-                    return (
-                        _login_template(
-                            error=error,
-                            cooldown_remaining=cooldown_remaining,
-                        ),
-                        429,
-                    )
+                    return _cooldown_response(error, cooldown_remaining)
             else:
                 try:
                     record_login_success(
@@ -230,10 +235,12 @@ def register():
             street_address=street_address,
         )
 
-        if error is None and not EMAIL_PATTERN.match(email):
+        if error is None and (
+            not EMAIL_PATTERN.match(email) or len(email) > EMAIL_MAX_LENGTH
+        ):
             error = "Enter a valid email address."
-        if error is None and len(password) < 8:
-            error = "Use at least 8 characters for your password."
+        if error is None:
+            error = validate_password(password)
         if error is None and password != confirm_password:
             error = "The passwords do not match."
         if error is None and not accepted_terms:
@@ -427,7 +434,7 @@ def mfa_verify():
 
     error = None
     if request.method == "POST":
-        code = (request.form.get("code") or "").strip()
+        code = clean_text(request.form.get("code"))
         try:
             result = complete_mfa_login(session, code=code)
         except AccountError as exc:

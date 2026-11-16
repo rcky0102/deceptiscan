@@ -113,7 +113,7 @@ def record_event(
 
 
 def _search_expression(search: str) -> str | None:
-    safe = _SEARCH_STRIP.sub(" ", search).strip()
+    safe = _SEARCH_STRIP.sub(" ", search[:100]).strip()
     if not safe:
         return None
     pattern = f"%{safe}%"

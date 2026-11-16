@@ -22,9 +22,24 @@ def create_app(config_object=None):
 
     app.config.from_object(config_object or "config.Config")
 
+    if app.config.get("TRUST_PROXY"):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+
+        app.wsgi_app = ProxyFix(
+            app.wsgi_app,
+            x_for=1,
+            x_proto=1,
+            x_host=1,
+            x_port=1,
+        )
+
+    from .errors import register_error_handlers
+    from .rate_limit import init_rate_limiting
     from .security import init_security
 
     init_security(app)
+    init_rate_limiting(app)
+    register_error_handlers(app)
 
     from .routes.address import address_bp
     from .routes.auth import auth_bp

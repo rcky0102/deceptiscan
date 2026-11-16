@@ -29,6 +29,7 @@ from app.services.auth_service import (
     verify_mfa_enrollment,
 )
 from app.services.profile_service import session_user, validate_profile_fields
+from app.services.text import clean_text
 
 profile_bp = Blueprint("profile", __name__, url_prefix="/profile")
 
@@ -77,15 +78,15 @@ def save():
     if response is not None:
         return response
 
-    first_name = (request.form.get("first_name") or "").strip()
-    middle_name = (request.form.get("middle_name") or "").strip() or None
-    last_name = (request.form.get("last_name") or "").strip()
-    contact = (request.form.get("contact") or "").strip()
-    region = (request.form.get("region") or "").strip()
-    province = (request.form.get("province") or "").strip()
-    city = (request.form.get("city") or "").strip()
-    barangay = (request.form.get("barangay") or "").strip()
-    street_address = (request.form.get("street_address") or "").strip()
+    first_name = clean_text(request.form.get("first_name"))
+    middle_name = clean_text(request.form.get("middle_name")) or None
+    last_name = clean_text(request.form.get("last_name"))
+    contact = clean_text(request.form.get("contact"))
+    region = clean_text(request.form.get("region"))
+    province = clean_text(request.form.get("province"))
+    city = clean_text(request.form.get("city"))
+    barangay = clean_text(request.form.get("barangay"))
+    street_address = clean_text(request.form.get("street_address"))
 
     error = validate_profile_fields(
         first_name=first_name,
@@ -264,8 +265,8 @@ def verify_mfa():
     if response is not None:
         return response
 
-    factor_id = (request.form.get("factor_id") or "").strip()
-    code = (request.form.get("code") or "").strip()
+    factor_id = clean_text(request.form.get("factor_id"))
+    code = clean_text(request.form.get("code"))
 
     try:
         verify_mfa_enrollment(session, factor_id=factor_id, code=code)
@@ -293,7 +294,7 @@ def disable_mfa_route():
     if response is not None:
         return response
 
-    code = (request.form.get("code") or "").strip()
+    code = clean_text(request.form.get("code"))
 
     try:
         disable_mfa(session, code=code)

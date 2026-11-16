@@ -80,8 +80,14 @@ class Config:
     APP_NAME = "DeceptiScan"
     SECRET_KEY = _load_or_create_secret_key()
     MAX_CONTENT_LENGTH = 12 * 1024 * 1024
+    SESSION_COOKIE_NAME = "deceptiscan_session"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = _env_bool(
         "SESSION_COOKIE_SECURE", is_production()
     )
+    SESSION_REFRESH_EACH_REQUEST = True
+    PREFERRED_URL_SCHEME = "https" if is_production() else "http"
+    FORCE_HTTPS = _env_bool("FORCE_HTTPS", is_production())
+    TRUST_PROXY = _env_bool("TRUST_PROXY", False)
+    RATE_LIMIT_ENABLED = _env_bool("RATE_LIMIT_ENABLED", True)
