@@ -1,5 +1,30 @@
 # DeceptiScan — Network Topology
 
+## Simple Explanation (Plain Terms)
+
+Think of DeceptiScan as a **building with one front door and one receptionist**.
+
+| Part | Simple meaning |
+|---|---|
+| Analyst / admin browser | The visitor. Users open the website in a browser; they never connect directly to the database or to VirusTotal. |
+| Reverse proxy | The front door / security guard. It accepts public HTTPS traffic on port `443` and forwards it to the app on an internal port. Nothing else is exposed to the internet. |
+| Flask application | The receptionist (the hub). It receives every request, checks who the user is, runs the scan, and asks other services for information. |
+| Supabase | The filing cabinet. It stores accounts, scan results, and audit logs — reached only by the app, never directly by users. |
+| VirusTotal, DNS resolver, PSGC API | Outside helpers the app calls when needed: threat reports, domain address records, and Philippine address reference data. |
+| Scanned public website | The "suspect" being inspected. The app reaches out to it; the website never connects back into DeceptiScan. |
+
+**In one line:** `browser → front door → Flask hub → helpers`, and nothing connects inward except through the front door.
+
+Why it is built this way:
+
+- One entry point is easier to protect than many open doors.
+- One central app decides who may do what, so rules and logs stay consistent.
+- Helpers and the database stay private — only the app talks to them.
+- Private/local addresses are blocked during scans so a malicious URL cannot trick the app into probing its own network.
+- The app keeps no session state, so more copies can be added behind the proxy as traffic grows.
+
+---
+
 ## Topology Type
 
 **Hybrid star (hub-and-spoke) multi-tier client-server architecture.**

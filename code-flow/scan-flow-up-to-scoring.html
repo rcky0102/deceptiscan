@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DeceptiScan — Pre-Scoring Scan Flow</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: #0b0f17;
+    color: #cbd5e1;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  ::-webkit-scrollbar { width: 9px; height: 9px; }
+  ::-webkit-scrollbar-track { background: #0b0f17; }
+  ::-webkit-scrollbar-thumb { background: #22304a; border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #2f476b; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; gap: 12px;
+    height: 64px; padding: 0 16px;
+    border-bottom: 1px solid #162033;
+    background: rgba(11, 15, 23, .92);
+    backdrop-filter: blur(8px);
+  }
+  .brand-mark {
+    display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid #22304a; background: #0f1726; color: #38bdf8;
+    font-size: 1.1rem;
+  }
+  .brand-title { color: #f1f5f9; font-size: .9rem; font-weight: 700; }
+  .brand-sub { color: #64748b; font-size: .65rem; }
+  .legend { margin-left: auto; display: flex; flex-wrap: wrap; gap: 14px; font-size: .68rem; color: #94a3b8; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: none; }
+
+  main {
+    display: flex; flex-direction: column; gap: 12px;
+    height: calc(100vh - 64px); padding: 12px 16px;
+  }
+  .intro h1 { margin: 0; color: #f1f5f9; font-size: 1.15rem; letter-spacing: -.01em; }
+  .intro p { margin: 4px 0 0; color: #94a3b8; font-size: .76rem; line-height: 1.5; }
+  .intro code, .detail code.inline {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .72rem; color: #7dd3fc;
+    background: rgba(56,189,248,.08);
+    padding: 1px 4px; border-radius: 4px;
+  }
+
+  .split { display: flex; flex: 1 1 auto; min-height: 0; --side-w: 430px; }
+  .map-panel {
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    border: 1px solid #162033; border-radius: 16px;
+    background: #0d1522; padding: 16px;
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .section-label {
+    font-size: .6rem; font-weight: 700; letter-spacing: .13em;
+    text-transform: uppercase; color: #5f7897;
+  }
+  .hint {
+    border: 1px solid #22304a; border-radius: 6px; background: #0f1726;
+    padding: 4px 8px; font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .6rem; color: #64748b;
+  }
+  .map-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+  .canvas { position: relative; min-width: 780px; }
+  .grid {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: repeat(3, minmax(190px, 1fr));
+    gap: 34px 48px; align-items: start; padding: 10px;
+  }
+  .connectors {
+    position: absolute; inset: 0; z-index: 0;
+    width: 100%; height: 100%; pointer-events: none; overflow: visible;
+  }
+  .edge { fill: none; stroke: #2b3b52; stroke-width: 1.6; transition: stroke .2s, opacity .2s, stroke-width .2s; }
+  .edge.active { stroke: #38bdf8; stroke-width: 2.3; }
+  .edge.dim { opacity: .18; }
+  .edge-label {
+    fill: #7c8ba1; font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: 10px; paint-order: stroke; stroke: #0b0f17; stroke-width: 4px;
+    stroke-linejoin: round; transition: fill .2s, opacity .2s;
+  }
+  .edge-label.active { fill: #7dd3fc; }
+  .edge-label.dim { opacity: .18; }
+
+  .node {
+    display: flex; flex-direction: column; gap: 6px;
+    width: 100%; text-align: left; cursor: pointer;
+    padding: 12px 14px; border-radius: 12px;
+    border: 1px solid #22304a; background: #0f1726; color: inherit;
+    transition: border-color .18s, box-shadow .18s, transform .18s, background .18s;
+  }
+  .node:hover { transform: translateY(-2px); border-color: #33507a; background: #111c2e; }
+  .node:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+  .node.selected {
+    border-color: #38bdf8; background: #0e2233;
+    box-shadow: 0 0 0 1px #38bdf8, 0 16px 34px -20px #38bdf8;
+  }
+  .node-top { display: flex; align-items: center; gap: 8px; }
+  .num {
+    display: grid; place-items: center; width: 20px; height: 20px; flex: none;
+    border-radius: 6px; border: 1px solid #22304a; background: #132033;
+    font-family: 'Cascadia Code', Consolas, monospace; font-size: .6rem; color: #7dd3fc;
+  }
+  .node-title { color: #e6f2ff; font-size: .86rem; font-weight: 600; }
+  .node-path {
+    font-family: 'Cascadia Code', Consolas, monospace; font-size: .63rem;
+    color: #6f87a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .node-meta { display: flex; justify-content: space-between; font-size: .62rem; color: #7c8ba1; }
+
+  .resizer {
+    position: relative; flex: 0 0 12px; display: grid; place-items: center;
+    cursor: col-resize; touch-action: none;
+  }
+  .resizer::before {
+    content: ""; width: 3px; height: 52px; border-radius: 999px; background: #22304a;
+    transition: background .15s, height .15s, box-shadow .15s;
+  }
+  .resizer:hover::before, .resizer.dragging::before {
+    background: #38bdf8; height: 74px; box-shadow: 0 0 12px rgba(56,189,248,.55);
+  }
+  .detail-panel {
+    flex: 0 0 var(--side-w); width: var(--side-w); min-width: 300px; max-width: 70%;
+    overflow-y: auto; border: 1px solid #1c2940; border-radius: 16px;
+    background: #0d1522;
+  }
+  .detail { padding: 20px; }
+  .detail-kicker { display: flex; align-items: center; gap: 8px; }
+  .detail-kicker span:last-child {
+    font-size: .62rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  }
+  .detail h2 { margin: 10px 0 2px; color: #f1f5f9; font-size: 1.12rem; letter-spacing: -.01em; }
+  .detail .path {
+    margin: 0; word-break: break-all;
+    font-family: 'Cascadia Code', Consolas, monospace; font-size: .66rem; color: #64748b;
+  }
+  .summary { margin: 14px 0 0; color: #cbd5e1; font-size: .82rem; line-height: 1.6; }
+  .block { margin-top: 22px; }
+  .block p { margin: 8px 0 0; font-size: .78rem; line-height: 1.6; color: #a9b9cd; }
+  .kv { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .kv-row {
+    display: grid; grid-template-columns: 92px 1fr; gap: 8px;
+    border: 1px solid #1c2940; border-radius: 8px; background: #0b1220; padding: 8px 10px;
+  }
+  .kv-key { color: #64748b; font-size: .68rem; }
+  .kv-val {
+    font-family: 'Cascadia Code', Consolas, monospace; font-size: .68rem;
+    line-height: 1.5; color: #c4dcf2; overflow-wrap: anywhere;
+  }
+  pre {
+    margin: 8px 0 0; padding: 10px 12px; overflow-x: auto;
+    border: 1px solid #162033; border-radius: 8px; background: #060b14;
+  }
+  pre code {
+    font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+    font-size: .68rem; line-height: 1.55; color: #c4dcf2; white-space: pre;
+  }
+  .signal-list { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .signal-list li {
+    border: 1px solid #1c2940; border-left-width: 3px; border-radius: 8px;
+    background: #0b1220; padding: 8px 10px; font-size: .74rem; color: #cbd5e1;
+  }
+  .signal-list li.high { border-left-color: #f87171; }
+  .signal-list li.medium { border-left-color: #fbbf24; }
+  .signal-list li.low { border-left-color: #34d399; }
+  .sev { font-family: 'Cascadia Code', Consolas, monospace; font-size: .62rem; margin-right: 6px; }
+  .high .sev { color: #f87171; }
+  .medium .sev { color: #fbbf24; }
+  .low .sev { color: #34d399; }
+  .none { color: #64748b; font-size: .74rem; margin: 8px 0 0; }
+  .conn-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .conn {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    padding: 8px 10px; border: 1px solid #1f2f49; border-radius: 8px;
+    background: #0b1220; color: #9db2ca; cursor: pointer; text-align: left;
+    font-size: .72rem; transition: border-color .15s, color .15s;
+  }
+  .conn:hover { border-color: #33507a; color: #7dd3fc; }
+  .conn .arrow { color: #38bdf8; font-family: 'Cascadia Code', Consolas, monospace; }
+  .conn .label { margin-left: auto; color: #64748b; font-size: .62rem; }
+  .nav { display: flex; gap: 8px; margin-top: 24px; }
+  .nav button {
+    flex: 1; padding: 9px 10px; border: 1px solid #22304a; border-radius: 8px;
+    background: #0f1726; color: #9db2ca; cursor: pointer; font-size: .72rem;
+  }
+  .nav button:hover:not(:disabled) { border-color: #38bdf8; color: #7dd3fc; }
+  .nav button:disabled { opacity: .4; cursor: not-allowed; }
+  .foot { color: #5f7897; font-size: .66rem; margin-top: 18px; }
+
+  @media (max-width: 1023px) {
+    main { height: auto; min-height: calc(100vh - 64px); overflow: visible; }
+    .split { flex-direction: column; }
+    .resizer { display: none; }
+    .detail-panel { flex: none; width: auto; max-width: none; overflow: visible; }
+    .map-scroll { max-height: 62vh; }
+    .legend { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand-mark">DS</span>
+  <div>
+    <div class="brand-title">DeceptiScan — Pre-Scoring Scan Flow</div>
+    <div class="brand-sub">Click a step to read its explanation on the right</div>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:#38bdf8"></i>Frontend</span>
+    <span><i class="dot" style="background:#a78bfa"></i>Route / guard</span>
+    <span><i class="dot" style="background:#34d399"></i>Engine</span>
+    <span><i class="dot" style="background:#fbbf24"></i>External / boundary</span>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <h1>Scanning flow, up to scoring</h1>
+    <p>
+      Follows the fictional sample <code>paypa1-secure-login.com/verify/account</code> from the form to the moment all evidence is collected.
+      The last step is the scoring boundary — no weights or risk level are computed in this flow.
+    </p>
+  </div>
+
+  <div class="split" id="split">
+    <section class="map-panel">
+      <div class="panel-head">
+        <span class="section-label">Flow map</span>
+        <span class="hint">click a step</span>
+      </div>
+      <div class="map-scroll">
+        <div class="canvas" id="canvas">
+          <svg class="connectors" id="connectors" aria-hidden="true" preserveAspectRatio="none">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#2b3b52"></path>
+              </marker>
+              <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#38bdf8"></path>
+              </marker>
+            </defs>
+            <g id="edge-layer"></g>
+          </svg>
+          <div class="grid" id="grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize details panel" tabindex="0"></div>
+
+    <aside class="detail-panel" id="detail">
+      <div class="detail" id="detail-body"></div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const KIND = {
+    frontend: { color: "#38bdf8", label: "Frontend" },
+    route: { color: "#a78bfa", label: "Route / guard" },
+    engine: { color: "#34d399", label: "Engine" },
+    boundary: { color: "#fbbf24", label: "External / boundary" }
+  };
+
+  const POS = {
+    input:      { col: 1, row: 1 },
+    browser:    { col: 2, row: 1 },
+    guards:     { col: 3, row: 1 },
+    api:        { col: 3, row: 2 },
+    setup:      { col: 2, row: 2 },
+    validate:   { col: 1, row: 2 },
+    parsed:     { col: 1, row: 3 },
+    domain:     { col: 2, row: 3 },
+    heuristics: { col: 3, row: 3 },
+    dns:        { col: 3, row: 4 },
+    http:       { col: 2, row: 4 },
+    vt:         { col: 1, row: 4 },
+    state:      { col: 1, row: 5 },
+    boundary:   { col: 2, row: 5 }
+  };
+
+  const NODES = [
+    {
+      id: "input", num: 1, kind: "frontend", title: "User input",
+      path: "app/templates/analyst/scan.html:30-69",
+      summary: "The scan form collects the target URL. It only defines the UI and the API endpoint — no analysis happens here.",
+      what: "The analyst types a domain or URL into the input field. The form stores the analyze endpoint in a data attribute so the browser code does not hardcode the route.",
+      example: [
+        ["Entered", "paypa1-secure-login.com/verify/account"],
+        ["Field", "#scan-url (name=\"url\")"],
+        ["Endpoint", "data-analyze-url = /scan/analyze"]
+      ],
+      code: `<form id="scan-form"\n      data-analyze-url="{{ url_for('dashboard.analyze_scan') }}">\n  <input id="scan-url" name="url" type="text">\n</form>`,
+      signals: [],
+      why: "This is the only place a human supplies data. Everything downstream is derived from this one string.",
+      note: "An empty field is stopped in scan.js before any request is sent."
+    },
+    {
+      id: "browser", num: 2, kind: "frontend", title: "Browser request",
+      path: "app/static/js/scan.js:343-371",
+      summary: "runScan(raw) trims the value, cancels stale scans, and POSTs the URL as JSON with the CSRF token.",
+      what: "The browser controller turns the form value into an API request. An AbortController prevents an older scan response from overwriting a newer one.",
+      example: [
+        ["Method", "POST /scan/analyze"],
+        ["Headers", "Content-Type: application/json, X-CSRFToken"],
+        ["Body", "{\"url\": \"paypa1-secure-login.com/verify/account\"}"]
+      ],
+      code: `const value = String(raw || "").trim();\nif (activeController) activeController.abort();\n\nconst response = await fetch(analyzeUrl, {\n    method: "POST",\n    headers: { "Content-Type": "application/json",\n               "X-CSRFToken": csrfToken },\n    body: JSON.stringify({ url: value }),\n    signal: activeController.signal\n});`,
+      signals: [],
+      why: "This is the handoff from the browser to the server; the engine never reads the DOM directly.",
+      note: ""
+    },
+    {
+      id: "guards", num: 3, kind: "route", title: "Request guards",
+      path: "app/__init__.py:36-54 · app/security.py:111-134 · app/rate_limit.py:25,81-120",
+      summary: "Middleware checks the session, CSRF token, and per-IP rate limit before the scan route body runs.",
+      what: "Flask initializes security and rate limiting when the app starts. Non-safe requests must carry a valid CSRF token, and this endpoint allows 20 requests per 60 seconds per client IP.",
+      example: [
+        ["Session", "Required, else 401 JSON"],
+        ["CSRF", "X-CSRFToken header from the page"],
+        ["Rate limit", "20 requests / 60 s / IP"],
+        ["Optional", "HTTPS redirect and HSTS"]
+      ],
+      code: `init_security(app);\ninit_rate_limiting(app);\n\n"dashboard.analyze_scan": (20, 60)`,
+      signals: [],
+      why: "A rejected request never reaches the scan engine, so no DNS, HTTP, or VirusTotal traffic is generated.",
+      note: "Rejection here produces 401 / CSRF error / 429 — the engine is not called."
+    },
+    {
+      id: "api", num: 4, kind: "route", title: "API entry point",
+      path: "app/routes/dashboard.py:572-595",
+      summary: "analyze_scan() reads the submitted url and delegates the whole scan to scan_url(raw).",
+      what: "The route accepts JSON or form data, trims the url value, and calls the engine. A ScanError becomes HTTP 400 with its user-facing message; unexpected exceptions become a generic 500.",
+      example: [
+        ["Payload", "url = paypa1-secure-login.com/verify/account"],
+        ["Call", "scan_url(raw)"],
+        ["Invalid input", "HTTP 400 with ScanError message"]
+      ],
+      code: `payload = request.get_json(silent=True) or request.form\nraw = (payload.get("url") or "").strip()\n\ntry:\n    result = scan_url(raw)\nexcept ScanError as exc:\n    return jsonify({"ok": False, "error": str(exc)}), 400`,
+      signals: [],
+      why: "This is the only server-side scan API; persistence and audit logging happen after the returned result exists.",
+      note: ""
+    },
+    {
+      id: "setup", num: 5, kind: "engine", title: "Engine setup",
+      path: "app/services/scan_service.py:568-586",
+      summary: "scan_url() creates the signal collector that every later check uses.",
+      what: "The engine calls the parser and domain splitter, then prepares an empty signals list, a seen set, and the add() helper. add() records severity, title, and detail while ignoring duplicate titles.",
+      example: [
+        ["signals", "[]"],
+        ["seen", "set()"],
+        ["add()", "add(severity, title, detail)"]
+      ],
+      code: `signals: list[dict[str, str]] = []\nseen: set[str] = set()\n\ndef add(severity, title, detail):\n    if title in seen:\n        return\n    seen.add(title)\n    signals.append({"severity": severity,\n                    "title": title, "detail": detail})`,
+      signals: [],
+      why: "A single collector keeps explainability consistent: each finding has a severity label and a readable reason, and no title appears twice.",
+      note: ""
+    },
+    {
+      id: "validate", num: 6, kind: "engine", title: "Input validation",
+      path: "app/services/scan_service.py:143-260",
+      summary: "_parse_input() validates the URL, normalizes it, and blocks non-public targets before any network call.",
+      what: "Checks length (2048), whitespace, scheme (http/https only), hostname shape, port, and SSRF. A bare domain receives an https:// prefix; fragments are dropped. _host_is_public() resolves names and requires every address to be public.",
+      example: [
+        ["Input", "paypa1-secure-login.com/verify/account"],
+        ["Scheme", "https:// prefixed (none supplied)"],
+        ["Host", "paypa1-secure-login.com (public)"],
+        ["SSRF", "Passed"]
+      ],
+      code: `if not re.match(r"^[a-z][a-z0-9+.-]*://", candidate, re.I):\n    candidate = "https://" + candidate\n\nif not _host_is_public(host):\n    raise ScanError("For security reasons, only public internet "\n                    "addresses can be scanned.")`,
+      signals: [],
+      why: "This is the security gate: invalid or private targets stop here instead of causing outbound requests.",
+      note: "Rejected examples: file:///etc/passwd → 'Only http and https URLs can be scanned.' · localhost → 'Local addresses cannot be scanned.' · http://192.168.1.1 → SSRF message."
+    },
+    {
+      id: "parsed", num: 7, kind: "engine", title: "Parsed URL",
+      path: "app/services/scan_service.py:249-260",
+      summary: "The validated input becomes a dictionary consumed by every later stage.",
+      what: "urlsplit() and urlunsplit() produce the normalized URL and its parts. The fragment is intentionally removed so VirusTotal receives a stable identifier.",
+      example: [
+        ["normalized", "https://paypa1-secure-login.com/verify/account"],
+        ["scheme", "https"],
+        ["host", "paypa1-secure-login.com"],
+        ["path", "/verify/account"],
+        ["query", "(empty)"],
+        ["explicit_scheme", "false"]
+      ],
+      code: `path = parts.path or "/"\nquery = parts.query\nnormalized = urlunsplit((scheme, parts.netloc,\n                         path, query, ""))`,
+      signals: [],
+      why: "Normalization ensures structural checks, DNS, HTTP, and VirusTotal all examine the same target.",
+      note: ""
+    },
+    {
+      id: "domain", num: 8, kind: "engine", title: "Domain extraction",
+      path: "app/services/scan_service.py:263-285",
+      summary: "The offline tldextract instance splits the host into subdomain, registered domain, and public suffix.",
+      what: "For IP hosts the function short-circuits with is_ip = true. For normal hosts it assembles registered_domain from the extracted domain and suffix — the identity used by brand and redirect checks.",
+      example: [
+        ["subdomain", "(empty)"],
+        ["domain", "paypa1-secure-login"],
+        ["suffix", "com"],
+        ["registered_domain", "paypa1-secure-login.com"],
+        ["is_ip", "false"]
+      ],
+      code: `_extractor = tldextract.TLDExtract(suffix_list_urls=())\n\nextracted = _extractor(host)\nregistered = (f"{extracted.domain}.{extracted.suffix}"\n              if extracted.domain and extracted.suffix\n              else host)`,
+      signals: [],
+      why: "Registered-domain identity lets the engine tell a lookalike host apart from an official brand domain and detect cross-domain redirects later.",
+      note: ""
+    },
+    {
+      id: "heuristics", num: 9, kind: "engine", title: "Local heuristics",
+      path: "app/services/scan_service.py:51-126, 588-677",
+      summary: "Structural and regex checks compare the normalized host/path against local intelligence lists and attach severity labels.",
+      what: "_deleet() converts paypa1 → paypal, so the brand loop finds a tracked brand on a non-official host. The path contains two credential keywords and the host contains hyphens. All checks are local — no network is used.",
+      example: [
+        ["normalized_host", "paypal-secure-login-com"],
+        ["normalized_path", "/verify/account?"],
+        ["Brand", "paypal (tracked, not official)"],
+        ["Keywords", "verify, account"]
+      ],
+      code: `normalized_host = _deleet(host.removeprefix("www."))\nnormalized_path = _deleet(f"{parsed['path']}?{parsed['query']}".lower())\n\ntoken = next((part for part in labels\n              if part and brand in _deleet(part)), None)`,
+      signals: [
+        { sev: "high", text: "Lookalike brand token — 'paypa1' resembles PayPal." },
+        { sev: "medium", text: "Credential keyword cluster — verify, account." },
+        { sev: "low", text: "Hyphenated host — compound hostnames imitate brands." }
+      ],
+      why: "This is the core explainability layer: each rule produces a plain-language reason, but no points are assigned yet.",
+      note: "No signal for TLD, shortener, subdomain depth, URL length, encoding, redirect parameters, downloads, or transport in this sample."
+    },
+    {
+      id: "dns", num: 10, kind: "engine", title: "DNS lookup",
+      path: "app/services/scan_service.py:292-354 (called at 680)",
+      summary: "_dns_lookup() resolves six record types with dnspython under a four-second lifetime.",
+      what: "Queries A, AAAA, CNAME, NS, MX, and TXT. Only the count of TXT records is kept. An IP literal short-circuits. resolved is true when A, AAAA, or CNAME answers exist.",
+      example: [
+        ["resolved", "true"],
+        ["a", "104.21.64.1, 172.67.132.9"],
+        ["ns", "ns1.example-dns.com, ns2.example-dns.com"],
+        ["txt_count", "2"],
+        ["error", "null"]
+      ],
+      code: `resolver = dns.resolver.Resolver()\nresolver.lifetime = 4\nresolver.timeout = 4\n\nresult["a"] = query("A")\nresult["aaaa"] = query("AAAA")\nresult["cname"] = query("CNAME")\nresult["resolved"] = bool(result["a"] or\n                          result["aaaa"] or result["cname"])`,
+      signals: [],
+      why: "DNS confirms the domain exists; a failure adds 'Domain does not resolve'. In this sample nothing is added.",
+      note: ""
+    },
+    {
+      id: "http", num: 11, kind: "engine", title: "HTTP probe",
+      path: "app/services/scan_service.py:357-441 (called at 685)",
+      summary: "requests fetches the page, follows bounded redirects, reads headers, and checks the body for a password field.",
+      what: "Each hop re-checks _host_is_public() to prevent SSRF via redirects. At most 6 redirects are followed; HTML/text bodies are streamed up to 200,000 bytes. The final URL is compared with the initial registered domain.",
+      example: [
+        ["status", "200"],
+        ["reachable", "true"],
+        ["redirects", "one 301 hop: http → https"],
+        ["server", "cloudflare"],
+        ["has_password_field", "true"]
+      ],
+      code: `for _ in range(_MAX_REDIRECTS + 1):\n    host = (urlsplit(current).hostname or "").lower()\n    if not _host_is_public(host):\n        result["error"] = "Redirected to a private or reserved address."\n        break\n    response = session.get(current, timeout=(4, 6),\n                           allow_redirects=False, stream=True)`,
+      signals: [
+        { sev: "medium", text: "Password field on landing page — the page contains a credential input form." }
+      ],
+      why: "The probe supplies live evidence about the landing page; in this sample the domain and redirect scheme are clean, so no other HTTP signals fire.",
+      note: "Possible but absent here: Website did not respond, Redirects to a different domain, Insecure redirect hop, Server error response."
+    },
+    {
+      id: "vt", num: 12, kind: "external", title: "VirusTotal",
+      path: "app/services/scan_service.py:444-527 (called at 707) · .env:VIRUSTOTAL_API_KEY",
+      summary: "External threat intelligence is queried with the API key from .env; the URL report is tried before the domain report.",
+      what: "The normalized URL is base64url-encoded into a VirusTotal URL id. A 200 response supplies vendor counts, reputation, and categories. 404 falls back to the domain (or IP) target; 401/403 and 429 stop with an error message.",
+      example: [
+        ["configured / available", "true / true"],
+        ["target", "url"],
+        ["malicious / suspicious", "4 / 2"],
+        ["reputation", "-18"],
+        ["categories", "phishing, malware"]
+      ],
+      code: `api_key = os.getenv("VIRUSTOTAL_API_KEY")\nurl_id = base64.urlsafe_b64encode(\n    normalized.encode("utf-8")).decode().rstrip("=")\n\ntargets.append(("url",\n    f"https://www.virustotal.com/api/v3/urls/{url_id}",\n    f"https://www.virustotal.com/gui/url/{url_id}"))`,
+      signals: [
+        { sev: "high", text: "Flagged by VirusTotal — 4 security vendor(s) flag this target as malicious." }
+      ],
+      why: "It adds an independent external opinion to the local heuristics; the URL report succeeded, so the domain fallback was unused.",
+      note: "If the key is missing, available stays false and no VirusTotal signal is added."
+    },
+    {
+      id: "state", num: 13, kind: "engine", title: "Pre-scoring state",
+      path: "app/services/scan_service.py:749-773 (fields before line 722)",
+      summary: "All evidence is now assembled in memory: parsed URL, signals, DNS, HTTP, and VirusTotal objects.",
+      what: "The result dict carries ok, input, url, signals, dns, http, virustotal, and risk_count (= len(signals)). Five signals are present in insertion order; they are not sorted yet (sorting occurs after scoring at line 747).",
+      example: [
+        ["signals", "5 entries"],
+        ["risk_count", "5 (not a score)"],
+        ["dns_info.resolved", "true"],
+        ["http_info.reachable", "true"],
+        ["vt_info.malicious", "4"]
+      ],
+      code: `return {\n    "ok": True,\n    "input": parsed["raw"],\n    "url": { ... },\n    "signals": signals,\n    "risk_count": len(signals),\n    "dns": dns_info,\n    "http": http_info,\n    "virustotal": vt_info,\n}`,
+      signals: [
+        { sev: "high", text: "Lookalike brand token" },
+        { sev: "medium", text: "Credential keyword cluster" },
+        { sev: "low", text: "Hyphenated host" },
+        { sev: "medium", text: "Password field on landing page" },
+        { sev: "high", text: "Flagged by VirusTotal" }
+      ],
+      why: "This is the finished evidence package. Nothing here is weighted or graded — severity labels are only labels at this point.",
+      note: "score, level, and checks are produced after the boundary and are outside this flow."
+    },
+    {
+      id: "boundary", num: 14, kind: "boundary", title: "Scoring boundary",
+      path: "app/services/scan_service.py:722-729",
+      summary: "The next source lines turn severity labels into a numeric score and a high / medium / low level.",
+      what: "The # --- Score --- section sums _WEIGHTS[severity] with a cap of 100, then applies thresholds. This step is shown only as the endpoint of this document's scope — it is not part of the gathering flow.",
+      example: [
+        ["Weights", "high 36 · medium 18 · low 9"],
+        ["Thresholds", "high ≥ 55 · medium ≥ 25 · else low"],
+        ["Status here", "Not executed in this document"]
+      ],
+      code: `score = min(100, sum(_WEIGHTS[signal["severity"]]\n                      for signal in signals))\nif score >= _HIGH_THRESHOLD:\n    level = "high"\nelif score >= _MEDIUM_THRESHOLD:\n    level = "medium"\nelse:\n    level = "low"`,
+      signals: [],
+      why: "Marks the exact handoff from evidence collection to evaluation. Everything after it belongs to the next stage of the pipeline.",
+      note: "Beyond this point: passed checks, signal sorting, save_assessment(), audit log, and UI rendering."
+    }
+  ];
+
+  const EDGES = [
+    { from: "input", to: "browser", label: "form value" },
+    { from: "browser", to: "guards", label: "POST JSON" },
+    { from: "guards", to: "api", label: "guards pass" },
+    { from: "api", to: "setup", label: "scan_url(raw)" },
+    { from: "setup", to: "validate", label: "parse input" },
+    { from: "validate", to: "parsed", label: "valid URL" },
+    { from: "parsed", to: "domain", label: "host" },
+    { from: "domain", to: "heuristics", label: "domain info" },
+    { from: "heuristics", to: "dns", label: "signals +" },
+    { from: "dns", to: "http", label: "dns_info" },
+    { from: "http", to: "vt", label: "http_info" },
+    { from: "vt", to: "state", label: "vt_info" },
+    { from: "state", to: "boundary", label: "evidence ready" }
+  ];
+
+  const grid = document.getElementById("grid");
+  const canvas = document.getElementById("canvas");
+  const svg = document.getElementById("connectors");
+  const edgeLayer = document.getElementById("edge-layer");
+  const detailBody = document.getElementById("detail-body");
+  const split = document.getElementById("split");
+  const resizer = document.getElementById("resizer");
+  const NS = "http://www.w3.org/2000/svg";
+
+  const nodeEls = new Map();
+  const edgeObjs = [];
+  let selected = null;
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  NODES.forEach((node) => {
+    const pos = POS[node.id];
+    const kind = KIND[node.kind];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "node";
+    btn.dataset.node = node.id;
+    btn.style.gridColumn = String(pos.col);
+    btn.style.gridRow = String(pos.row);
+    btn.setAttribute("aria-label", node.title + " — click to inspect");
+
+    const top = document.createElement("span");
+    top.className = "node-top";
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = String(node.num);
+    const dot = document.createElement("i");
+    dot.className = "dot";
+    dot.style.background = kind.color;
+    const title = document.createElement("span");
+    title.className = "node-title";
+    title.textContent = node.title;
+    top.append(num, dot, title);
+
+    const path = document.createElement("span");
+    path.className = "node-path";
+    path.textContent = node.path.split(" · ")[0];
+    path.title = node.path;
+
+    const meta = document.createElement("span");
+    meta.className = "node-meta";
+    const kindLabel = document.createElement("span");
+    kindLabel.textContent = kind.label;
+    const stepLabel = document.createElement("span");
+    stepLabel.textContent = "step " + node.num;
+    meta.append(kindLabel, stepLabel);
+
+    btn.append(top, path, meta);
+    btn.addEventListener("click", () => selectNode(node.id));
+    grid.appendChild(btn);
+    nodeEls.set(node.id, btn);
+  });
+
+  EDGES.forEach((edge) => {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("class", "edge");
+    path.setAttribute("marker-end", "url(#arrow)");
+    const text = document.createElementNS(NS, "text");
+    text.setAttribute("class", "edge-label");
+    text.setAttribute("text-anchor", "middle");
+    text.textContent = edge.label;
+    edgeLayer.append(path, text);
+    edgeObjs.push({ edge, path, text });
+  });
+
+  function cubicAt(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    return mt * mt * mt * p0 + 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t * p3;
+  }
+
+  function computePath(a, b) {
+    const acx = a.left + a.width / 2, acy = a.top + a.height / 2;
+    const bcx = b.left + b.width / 2, bcy = b.top + b.height / 2;
+    const dx = bcx - acx, dy = bcy - acy;
+    let x1, y1, x2, y2;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      if (dx >= 0) { x1 = a.left + a.width; y1 = acy; x2 = b.left; y2 = bcy; }
+      else { x1 = a.left; y1 = acy; x2 = b.left + b.width; y2 = bcy; }
+    } else {
+      if (dy >= 0) { x1 = acx; y1 = a.top + a.height; x2 = bcx; y2 = b.top; }
+      else { x1 = acx; y1 = a.top; x2 = bcx; y2 = b.top + b.height; }
+    }
+    const horiz = Math.abs(x2 - x1) >= Math.abs(y2 - y1);
+    const span = horiz ? Math.abs(x2 - x1) : Math.abs(y2 - y1);
+    const off = Math.max(30, Math.min(90, span * 0.5));
+    let c1x, c1y, c2x, c2y;
+    if (horiz) {
+      const s = x2 > x1 ? 1 : -1;
+      c1x = x1 + s * off; c1y = y1;
+      c2x = x2 - s * off; c2y = y2;
+    } else {
+      const s = y2 > y1 ? 1 : -1;
+      c1x = x1; c1y = y1 + s * off;
+      c2x = x2; c2y = y2 - s * off;
+    }
+    return {
+      d: "M " + x1 + " " + y1 + " C " + c1x + " " + c1y + ", " + c2x + " " + c2y + ", " + x2 + " " + y2,
+      mid: {
+        x: cubicAt(x1, c1x, c2x, x2, 0.5),
+        y: cubicAt(y1, c1y, c2y, y2, 0.5)
+      }
+    };
+  }
+
+  function redraw() {
+    const cr = canvas.getBoundingClientRect();
+    if (!cr.width || !cr.height) return;
+    svg.setAttribute("viewBox", "0 0 " + cr.width + " " + cr.height);
+    const rects = {};
+    nodeEls.forEach((el, id) => {
+      const r = el.getBoundingClientRect();
+      rects[id] = { left: r.left - cr.left, top: r.top - cr.top, width: r.width, height: r.height };
+    });
+    edgeObjs.forEach((o) => {
+      const a = rects[o.edge.from], b = rects[o.edge.to];
+      if (!a || !b) return;
+      const geo = computePath(a, b);
+      o.path.setAttribute("d", geo.d);
+      o.text.setAttribute("x", geo.mid.x);
+      o.text.setAttribute("y", geo.mid.y - 6);
+    });
+  }
+
+  function applyEdgeState() {
+    edgeObjs.forEach((o) => {
+      const active = selected && (o.edge.from === selected || o.edge.to === selected);
+      const dim = selected && !active;
+      o.path.classList.toggle("active", !!active);
+      o.path.classList.toggle("dim", !!dim);
+      o.path.setAttribute("marker-end", active ? "url(#arrow-active)" : "url(#arrow)");
+      o.text.classList.toggle("active", !!active);
+      o.text.classList.toggle("dim", !!dim);
+    });
+  }
+
+  function connectionRow(edge, dir) {
+    const id = dir === "out" ? edge.to : edge.from;
+    const other = NODES.find((n) => n.id === id);
+    const arrow = dir === "out" ? "→" : "←";
+    return '<button class="conn" data-goto="' + id + '">' +
+             '<span class="arrow">' + arrow + '</span>' +
+             '<span>' + escapeHtml(other.title) + '</span>' +
+             '<span class="label">' + escapeHtml(edge.label) + '</span>' +
+           '</button>';
+  }
+
+  function renderDetail(id) {
+    const index = NODES.findIndex((n) => n.id === id);
+    const node = NODES[index];
+    const kind = KIND[node.kind];
+    const incoming = EDGES.filter((e) => e.to === id);
+    const outgoing = EDGES.filter((e) => e.from === id);
+
+    let html = "";
+    html += '<div class="detail-kicker"><i class="dot" style="background:' + kind.color + '"></i>' +
+            '<span style="color:' + kind.color + '">' + escapeHtml(kind.label) + ' · step ' + node.num + '</span></div>';
+    html += '<h2>' + escapeHtml(node.title) + '</h2>';
+    html += '<p class="path">' + escapeHtml(node.path) + '</p>';
+    html += '<p class="summary">' + escapeHtml(node.summary) + '</p>';
+
+    html += '<div class="block"><span class="section-label">What happens</span>' +
+            '<p>' + escapeHtml(node.what) + '</p></div>';
+
+    html += '<div class="block"><span class="section-label">In this example</span><div class="kv">';
+    node.example.forEach((row) => {
+      html += '<div class="kv-row"><span class="kv-key">' + escapeHtml(row[0]) + '</span>' +
+              '<span class="kv-val">' + escapeHtml(row[1]) + '</span></div>';
+    });
+    html += '</div></div>';
+
+    html += '<div class="block"><span class="section-label">Relevant code</span><pre><code>' +
+            escapeHtml(node.code) + '</code></pre></div>';
+
+    html += '<div class="block"><span class="section-label">Signals added here</span>';
+    if (node.signals.length) {
+      html += '<ul class="signal-list">';
+      node.signals.forEach((s) => {
+        html += '<li class="' + s.sev + '"><span class="sev">' + s.sev.toUpperCase() + '</span>' +
+                escapeHtml(s.text) + '</li>';
+      });
+      html += '</ul>';
+    } else {
+      html += '<p class="none">No signal added at this step.</p>';
+    }
+    html += '</div>';
+
+    html += '<div class="block"><span class="section-label">Why it matters</span>' +
+            '<p>' + escapeHtml(node.why) + '</p></div>';
+
+    if (node.note) {
+      html += '<div class="block"><span class="section-label">Extra note</span>' +
+              '<p>' + escapeHtml(node.note) + '</p></div>';
+    }
+
+    if (incoming.length || outgoing.length) {
+      html += '<div class="block"><span class="section-label">Connections</span><div class="conn-list">';
+      incoming.forEach((e) => { html += connectionRow(e, "in"); });
+      outgoing.forEach((e) => { html += connectionRow(e, "out"); });
+      html += '</div></div>';
+    }
+
+    html += '<div class="nav">' +
+            '<button type="button" data-nav="' + Math.max(0, index - 1) + '"' + (index === 0 ? " disabled" : "") + '>← Previous</button>' +
+            '<button type="button" data-nav="' + Math.min(NODES.length - 1, index + 1) + '"' + (index === NODES.length - 1 ? " disabled" : "") + '>Next →</button>' +
+            '</div>';
+    html += '<p class="foot">DeceptiScan · fictional sample data · scope ends before scoring</p>';
+
+    detailBody.innerHTML = html;
+    document.getElementById("detail").scrollTop = 0;
+  }
+
+  function selectNode(id) {
+    selected = id;
+    nodeEls.forEach((el, key) => el.classList.toggle("selected", key === id));
+    renderDetail(id);
+    applyEdgeState();
+    if (window.innerWidth < 1024) {
+      document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  detailBody.addEventListener("click", (event) => {
+    const goto = event.target.closest("[data-goto]");
+    if (goto) { selectNode(goto.dataset.goto); return; }
+    const nav = event.target.closest("[data-nav]");
+    if (nav && !nav.disabled) selectNode(NODES[Number(nav.dataset.nav)].id);
+  });
+
+  const SIDE_KEY = "decepti-pre-score-side-w";
+  const MIN_SIDE = 300;
+  const MIN_MAP = 340;
+
+  function clampSide(width) {
+    const total = split.getBoundingClientRect().width;
+    const maxSide = Math.max(MIN_SIDE, Math.min(total * 0.7, total - MIN_MAP - 12));
+    return Math.min(Math.max(width, MIN_SIDE), maxSide);
+  }
+
+  function setSideWidth(width, persist) {
+    split.style.setProperty("--side-w", clampSide(width) + "px");
+    if (persist) {
+      try { localStorage.setItem(SIDE_KEY, String(Math.round(clampSide(width)))); } catch (e) {}
+    }
+    requestAnimationFrame(redraw);
+  }
+
+  let dragging = false;
+  let startX = 0;
+  let startWidth = 0;
+
+  function currentSideWidth() {
+    return document.getElementById("detail").getBoundingClientRect().width;
+  }
+
+  resizer.addEventListener("pointerdown", (event) => {
+    if (window.innerWidth < 1024) return;
+    dragging = true;
+    startX = event.clientX;
+    startWidth = currentSideWidth();
+    resizer.classList.add("dragging");
+    resizer.setPointerCapture(event.pointerId);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+  });
+
+  resizer.addEventListener("pointermove", (event) => {
+    if (dragging) setSideWidth(startWidth - (event.clientX - startX), false);
+  });
+
+  function endDrag(event) {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove("dragging");
+    document.body.style.userSelect = "";
+    document.body.style.cursor = "";
+    try { resizer.releasePointerCapture(event.pointerId); } catch (e) {}
+    setSideWidth(currentSideWidth(), true);
+  }
+
+  resizer.addEventListener("pointerup", endDrag);
+  resizer.addEventListener("pointercancel", endDrag);
+  resizer.addEventListener("dblclick", () => setSideWidth(430, true));
+  resizer.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") { setSideWidth(currentSideWidth() + 24, true); event.preventDefault(); }
+    if (event.key === "ArrowRight") { setSideWidth(currentSideWidth() - 24, true); event.preventDefault(); }
+  });
+
+  try {
+    const saved = Number(localStorage.getItem(SIDE_KEY));
+    if (saved && saved >= MIN_SIDE) setSideWidth(saved, false);
+  } catch (e) {}
+
+  selectNode("input");
+  requestAnimationFrame(redraw);
+  window.addEventListener("load", redraw);
+  window.addEventListener("resize", () => setSideWidth(currentSideWidth(), false));
+  if ("ResizeObserver" in window) new ResizeObserver(() => redraw()).observe(grid);
+})();
+</script>
+</body>
+</html>

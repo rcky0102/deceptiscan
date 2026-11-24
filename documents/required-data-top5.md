@@ -1,5 +1,9 @@
 # DeceptiScan — Top 5 Required Data (Sample Data)
 
+## Summary
+
+This document defines the five core data groups DeceptiScan needs for its URL/domain risk detection workflow, using entirely fictional sample data: (1) **User Information** (`public.profiles`) for identity, roles, and ownership; (2) **URL and Domain Assessment Records** (`public.assessments`) for each scan's URL, score, risk level, and owner; (3) **Detection Signal Records** (embedded `signals` JSON) explaining *why* a URL was flagged via weighted severity rules; (4) **Threat Intelligence Records** (embedded `virustotal` JSON plus local heuristic lists) supplying external and local risk evidence; and (5) **Audit Log Records** (`public.audit_logs`) tracing scans, exports, and role changes. Users own assessments; assessments contain signals, DNS/HTTP results, and threat intelligence; and assessments are referenced by audit logs. DNS/HTTP results and passed checks live inside each assessment, while dashboard analytics and PDF reports are derived from these five groups; security event logs and PSGC address reference data are separate supporting data.
+
 This document narrows the DeceptiScan data requirements to the **five most important data groups** for the core domain and URL risk detection workflow. All values are fictional sample data.
 
 ## Why These Five
