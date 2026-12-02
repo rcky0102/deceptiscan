@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-pwa-offline class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050B1E">
+    <meta name="description" content="DeceptiScan is offline. Reconnect to continue scanning URLs.">
+    <meta name="robots" content="noindex">
+    <title>Offline — DeceptiScan</title>
+
+    {% include 'components/pwa_head.html' %}
+
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/DS-Logo.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/output.css') }}">
+</head>
+<body class="min-h-screen overflow-x-hidden bg-ink bg-page bg-fixed font-sans text-mist antialiased selection:bg-cyan/30">
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 [background-image:linear-gradient(rgba(127,227,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(127,227,255,0.035)_1px,transparent_1px)] [background-size:68px_68px] [mask-image:radial-gradient(ellipse_90%_60%_at_50%_0%,#000_10%,transparent_78%)]"></div>
+
+    <main class="relative z-10 grid min-h-screen place-items-center px-4 py-14 sm:px-6">
+        <section class="relative w-full max-w-lg overflow-hidden rounded-[26px] border border-cyan/15 bg-[radial-gradient(600px_300px_at_90%_-10%,rgba(8,124,167,0.28),transparent_65%),linear-gradient(160deg,rgba(16,43,86,0.66),rgba(5,13,29,0.94))] p-6 text-center shadow-card backdrop-blur-xl sm:p-9" aria-labelledby="offline-title">
+            <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/80 to-transparent"></span>
+
+            <a class="mx-auto inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+                <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/DS-Logo.png') }}" alt="" width="42" height="42">
+                <span class="font-display text-[1.3rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
+            </a>
+
+            <span class="mt-7 inline-flex items-center gap-2 rounded-full border border-medium/30 bg-medium/10 px-3 py-1.5 text-[0.68rem] font-semibold tracking-[0.1em] text-[#FFD79A] uppercase">
+                <span class="h-1.5 w-1.5 rounded-full bg-medium" aria-hidden="true"></span>
+                You are offline
+            </span>
+
+            <h1 class="mt-4 font-display text-[clamp(1.8rem,4vw,2.4rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[#F4FAFF]" id="offline-title">
+                No connection.<br>Still in <span class="bg-gradient-to-r from-cyan-soft via-cyan to-[#6BA9FF] bg-clip-text text-transparent">safe hands.</span>
+            </h1>
+            <p class="mx-auto mt-4 max-w-sm text-[0.92rem] leading-[1.7] text-muted">
+                This page is cached for offline use. Reconnect to the internet to run
+                new assessments and load your live workspace.
+            </p>
+
+            <div class="mt-7 flex flex-col justify-center gap-2.5 sm:flex-row">
+                <a class="inline-flex items-center justify-center gap-2.5 rounded-[11px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.9rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" href="{{ url_for('main.home') }}">
+                    Try again
+                </a>
+                <a class="inline-flex items-center justify-center rounded-[11px] border border-cyan/20 bg-azure/10 px-5 py-[13px] text-[0.9rem] font-medium text-[#C9DDF4] transition-colors hover:border-cyan/35 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('auth.login') }}">
+                    Sign in
+                </a>
+            </div>
+
+            <p class="mt-6 text-[0.7rem] text-[#5F7897]">DeceptiScan will refresh automatically once you are back online.</p>
+        </section>
+    </main>
+
+    {% include 'components/pwa_scripts.html' %}
+</body>
+</html>

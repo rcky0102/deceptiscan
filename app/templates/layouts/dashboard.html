@@ -8,6 +8,8 @@
     <title>{% block title %}Dashboard — DeceptiScan{% endblock %}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    {% include 'components/pwa_head.html' %}
+
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/DS-Logo.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -52,6 +54,7 @@
 
     <div class="fixed inset-0 z-30 hidden bg-ink/70 backdrop-blur-sm lg:hidden" id="sidebar-overlay" aria-hidden="true"></div>
 
+    {% include 'components/pwa_scripts.html' %}
     {% block scripts %}
     <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
     {% endblock %}
