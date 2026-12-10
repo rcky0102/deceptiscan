@@ -1,0 +1,71 @@
+ {% extends 'layouts/dashboard.html' %}
+
+{% block title %}Backup & recovery ? DeceptiScan{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4 pt-1">
+        <div>
+            <p class="text-[0.62rem] font-semibold tracking-[0.14em] text-[#5F7897] uppercase">Administration</p>
+            <h1 class="mt-1.5 font-display text-[clamp(1.75rem,3vw,2.35rem)] leading-[1.15] font-bold tracking-[-0.04em] text-[#F4FAFF]">Backup &amp; recovery.</h1>
+            <p class="mt-2 max-w-[680px] text-[0.88rem] leading-[1.6] text-muted">Export a JSON backup of core workspace records, or restore records from a previously exported backup file.</p>
+        </div>
+        <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.system_health') }}">System health</a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="space-y-2">
+        {% for category, message in messages %}
+        <div class="rounded-2xl border px-5 py-3.5 text-[0.78rem] {% if category == 'success' %}border-low/25 bg-low/[0.08] text-[#9CF4D2]{% elif category == 'error' %}border-high/25 bg-high/[0.08] text-[#FFB3C2]{% else %}border-medium/25 bg-medium/[0.08] text-[#FFD79A]{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="grid gap-4 xl:grid-cols-2">
+        <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="export-title">
+            <p class="text-[0.62rem] font-semibold tracking-[0.12em] text-[#5F7897] uppercase">Export</p>
+            <h2 class="mt-1 font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="export-title">Export database backup</h2>
+            <p class="mt-2 text-[0.76rem] leading-[1.6] text-[#8199B8]">Downloads a JSON snapshot of profiles, assessments, audit logs, and security logs.</p>
+            <div class="mt-4 rounded-xl border border-cyan/[0.08] bg-white/[0.02] px-4 py-3">
+                <p class="text-[0.64rem] font-semibold tracking-[0.08em] text-[#6F87A6] uppercase">Included tables</p>
+                <p class="mt-1.5 font-mono text-[0.72rem] text-[#C9DDF4]">profiles, assessments, audit_logs, security_logs</p>
+            </div>
+            <div class="mt-5">
+                <a class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 py-2.5 text-[0.82rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" href="{{ url_for('dashboard.system_backup_export') }}">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v2h14v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Export backup
+                </a>
+            </div>
+        </section>
+
+        <section class="rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/40 to-[#061124]/60 p-5" aria-labelledby="import-title">
+            <p class="text-[0.62rem] font-semibold tracking-[0.12em] text-[#5F7897] uppercase">Restore</p>
+            <h2 class="mt-1 font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="import-title">Import database backup</h2>
+            <p class="mt-2 text-[0.76rem] leading-[1.6] text-[#8199B8]">Restore records from a DeceptiScan JSON backup. Existing records with the same ID are updated (upsert).</p>
+            <form class="mt-4 space-y-4" action="{{ url_for('dashboard.system_backup_import') }}" method="post" enctype="multipart/form-data">
+                {{ csrf_field() }}
+                <div>
+                    <label class="field-label" for="backup-file">Backup file</label>
+                    <input class="field-input file:mr-3 file:rounded-lg file:border-0 file:bg-azure/20 file:px-3 file:py-1.5 file:text-[0.72rem] file:font-semibold file:text-[#DFF6FF]" id="backup-file" name="backup_file" type="file" accept=".json,application/json" required>
+                </div>
+                <button class="inline-flex items-center justify-center gap-2 rounded-[10px] border border-cyan/20 bg-azure/15 px-4 py-2.5 text-[0.82rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="submit">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 21V9m0 0 4 4m-4-4-4 4M5 7V5h14v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Import backup
+                </button>
+            </form>
+        </section>
+    </div>
+
+    <div class="rounded-2xl border border-medium/20 bg-medium/[0.06] px-5 py-4 text-[0.74rem] leading-[1.6] text-[#D7C79A]">
+        <strong class="font-semibold text-[#FFD79A]">Handle backups carefully.</strong> Backup files can contain personal information, assessment data, and audit records. Store them securely and only import files from a trusted source.
+    </div>
+</div>
+{% endblock %}

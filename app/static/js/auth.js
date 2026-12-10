@@ -50,4 +50,30 @@
 
         render();
     });
+
+    const ndaModal = document.getElementById("nda-modal");
+    const ndaOpen = document.querySelector("[data-nda-open]");
+    const ndaCloseButtons = document.querySelectorAll("[data-nda-close]");
+    if (ndaModal && ndaOpen) {
+        const openNda = () => {
+            ndaModal.classList.remove("hidden");
+            ndaModal.classList.add("flex");
+            ndaModal.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+        };
+        const closeNda = () => {
+            ndaModal.classList.add("hidden");
+            ndaModal.classList.remove("flex");
+            ndaModal.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+        };
+
+        ndaOpen.addEventListener("click", openNda);
+        ndaCloseButtons.forEach((button) => button.addEventListener("click", closeNda));
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !ndaModal.classList.contains("hidden")) {
+                closeNda();
+            }
+        });
+    }
 })();

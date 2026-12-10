@@ -39,12 +39,13 @@
             {% set ep = request.endpoint %}
             {% set overview_active = ep in ('dashboard.index', 'dashboard.analyst', 'dashboard.admin') %}
             {% set scan_active = ep in ('dashboard.scan', 'dashboard.admin_scan') %}
-            {% set users_active = ep == 'dashboard.users' %}
-            {% set system_active = ep == 'dashboard.system_health' %}
-            {% set audit_active = ep == 'dashboard.audit_log' %}
-            {% set security_active = ep == 'dashboard.security_logs' %}
-            {% set assessments_active = ep in ('dashboard.assessments', 'dashboard.admin_assessments') %}
-            {% set insights_active = ep in ('dashboard.insights', 'dashboard.admin_insights') %}
+                    {% set users_active = ep == 'dashboard.users' %}
+                    {% set system_active = ep == 'dashboard.system_health' %}
+                    {% set backup_active = ep in ('dashboard.backup_recovery', 'dashboard.system_backup_export', 'dashboard.system_backup_import') %}
+                    {% set audit_active = ep == 'dashboard.audit_log' %}
+                    {% set security_active = ep == 'dashboard.security_logs' %}
+                    {% set assessments_active = ep in ('dashboard.assessments', 'dashboard.admin_assessments') %}
+                    {% set insights_active = ep in ('dashboard.insights', 'dashboard.admin_insights') %}
             {% set scan_url = url_for('dashboard.admin_scan') if user.role == 'admin' else url_for('dashboard.scan') %}
             {% set assessments_url = url_for('dashboard.admin_assessments') if user.role == 'admin' else url_for('dashboard.assessments') %}
             {% set insights_url = url_for('dashboard.admin_insights') if user.role == 'admin' else url_for('dashboard.insights') %}
@@ -97,6 +98,12 @@
                             <path d="M3 12h4l2.5-6 5 12 2.5-6h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                         <span class="sidebar-text">System health</span>
+                    </a>
+                    <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium {% if backup_active %}{{ active_link }}{% else %}{{ idle_link }}{% endif %}" href="{{ url_for('dashboard.backup_recovery') }}" data-sidebar-link>
+                        <svg class="h-[18px] w-[18px]{% if backup_active %} text-cyan{% endif %}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M12 3v6l4 2M5 7.5 12 4l7 3.5v5c0 4.2-2.8 6.8-7 8.5-4.2-1.7-7-4.3-7-8.5v-5Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="sidebar-text">Backup &amp; recovery</span>
                     </a>
                     <a class="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.85rem] font-medium {% if audit_active %}{{ active_link }}{% else %}{{ idle_link }}{% endif %}" href="{{ url_for('dashboard.audit_log') }}" data-sidebar-link>
                         <svg class="h-[18px] w-[18px]{% if audit_active %} text-cyan{% endif %}" viewBox="0 0 24 24" fill="none" aria-hidden="true">

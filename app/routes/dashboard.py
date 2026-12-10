@@ -1,3 +1,6 @@
+import json
+from datetime import datetime, timezone
+
 from flask import (
     Blueprint,
     Response,
@@ -30,6 +33,7 @@ from app.services.audit_store import (
     record_event,
 )
 from app.services.auth_service import supabase_for_session
+from app.services.backup_service import BackupError, export_backup, import_backup
 from app.services.security_store import (
     EVENT_TYPES as SECURITY_EVENT_TYPES,
     SEVERITIES as SECURITY_SEVERITIES,
@@ -1032,7 +1036,7 @@ def system_health():
             client=_store_client(),
             force=request.args.get("refresh") == "1",
         )
-    except Exception as exc:
+    except Exception:
         current_app.logger.exception("Could not collect system health")
         health = None
         health_error = (
@@ -1046,6 +1050,85 @@ def system_health():
         health=health,
         health_error=health_error,
     )
+
+
+@dashboard_bp.get("/admin/backup")
+def backup_recovery():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+    return render_template("admin/backup.html", user=user)
+
+
+@dashboard_bp.get("/admin/system/backup/export")
+def system_backup_export():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    try:
+        payload = export_backup()
+    except BackupError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("dashboard.backup_recovery"))
+
+    filename = f"deceptiscan-backup-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}.json"
+    body = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
+    response = Response(body, mimetype="application/json")
+    response.headers["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response.headers["Cache-Control"] = "no-store"
+
+    _log_audit(
+        "export_backup",
+        "system",
+        "exported a database backup.",
+        target_name="database",
+        metadata={"tables": payload.get("tables", []), "counts": payload.get("counts", {})},
+    )
+    return response
+
+
+@dashboard_bp.post("/admin/system/backup/import")
+def system_backup_import():
+    user, response = _admin_guard()
+    if response is not None:
+        return response
+
+    upload = request.files.get("backup_file")
+    if upload is None or not (upload.filename or "").strip():
+        flash("Choose a backup JSON file to import.", "error")
+        return redirect(url_for("dashboard.backup_recovery"))
+
+    raw = upload.read()
+    if not raw:
+        flash("The selected backup file is empty.", "error")
+        return redirect(url_for("dashboard.backup_recovery"))
+    if len(raw) > 20 * 1024 * 1024:
+        flash("The backup file is too large (max 20 MB).", "error")
+        return redirect(url_for("dashboard.backup_recovery"))
+
+    try:
+        payload = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        flash("The backup file is not valid JSON.", "error")
+        return redirect(url_for("dashboard.backup_recovery"))
+
+    try:
+        imported = import_backup(payload)
+    except BackupError as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("dashboard.backup_recovery"))
+
+    _log_audit(
+        "import_backup",
+        "system",
+        "imported a database backup.",
+        target_name="database",
+        metadata={"counts": imported, "filename": (upload.filename or "")[:120]},
+    )
+    total = sum(imported.values())
+    flash(f"Database backup imported ({total} record(s) restored).", "success")
+    return redirect(url_for("dashboard.backup_recovery"))
 
 
 @dashboard_bp.get("/assessments/<assessment_id>/export.pdf")

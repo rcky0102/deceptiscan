@@ -27,6 +27,18 @@
         </div>
     </div>
 
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="space-y-2">
+        {% for category, message in messages %}
+        <div class="rounded-2xl border px-5 py-3.5 text-[0.78rem] {% if category == 'success' %}border-low/25 bg-low/[0.08] text-[#9CF4D2]{% elif category == 'error' %}border-high/25 bg-high/[0.08] text-[#FFB3C2]{% else %}border-medium/25 bg-medium/[0.08] text-[#FFD79A]{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
     {% if health_error %}
     <div class="rounded-2xl border border-medium/25 bg-medium/[0.08] px-5 py-3.5 text-[0.78rem] text-[#FFD79A]">
         <strong class="font-semibold">Telemetry unavailable.</strong> {{ health_error }}

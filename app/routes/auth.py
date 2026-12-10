@@ -222,7 +222,7 @@ def register():
         street_address = _field("street_address")
         password = request.form.get("password") or ""
         confirm_password = request.form.get("confirm_password") or ""
-        accepted_terms = request.form.get("terms")
+        accepted_nda = request.form.get("nda")
 
         error = validate_profile_fields(
             first_name=first_name,
@@ -243,8 +243,8 @@ def register():
             error = validate_password(password)
         if error is None and password != confirm_password:
             error = "The passwords do not match."
-        if error is None and not accepted_terms:
-            error = "Accept the terms to continue."
+        if error is None and not accepted_nda:
+            error = "You must agree to the Non-Disclosure Agreement to continue."
 
         if error is None:
             try:

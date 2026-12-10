@@ -146,9 +146,9 @@
 
     <p class="text-[0.7rem] text-[#6F87A6]">Use at least 8 characters. New accounts are created with the Analyst role.</p>
 
-    <label class="flex cursor-pointer items-start gap-2.5 text-[0.8rem] leading-[1.55] text-[#8FA9C6]" for="terms">
-        <input class="mt-0.5 h-4 w-4 shrink-0 rounded border-cyan/30 bg-[#061125] accent-cyan" id="terms" name="terms" type="checkbox" {% if form and form.get('terms') %}checked{% endif %}>
-        <span>I agree to the terms of service and consent to DeceptiScan storing my profile information.</span>
+    <label class="flex cursor-pointer items-start gap-2.5 text-[0.8rem] leading-[1.55] text-[#8FA9C6]" for="nda">
+        <input class="mt-0.5 h-4 w-4 shrink-0 rounded border-cyan/30 bg-[#061125] accent-cyan" id="nda" name="nda" type="checkbox" {% if form and form.get('nda') %}checked{% endif %} required>
+        <span>I have read and agree to the <button class="font-medium text-cyan underline decoration-cyan/35 underline-offset-2 transition-colors hover:text-cyan-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-nda-open>Non-Disclosure Agreement (NDA)</button> and consent to DeceptiScan storing my profile information.</span>
     </label>
 
     <button class="inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-5 py-[13px] text-[0.92rem] font-semibold text-[#F4FCFF] shadow-[0_12px_32px_-14px_rgba(8,124,167,0.95),inset_0_1px_0_rgba(255,255,255,0.16)] transition duration-200 hover:-translate-y-px hover:shadow-[0_16px_40px_-14px_rgba(18,167,206,0.9),inset_0_1px_0_rgba(255,255,255,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">
@@ -158,6 +158,31 @@
         </svg>
     </button>
 </form>
+
+<div class="fixed inset-0 z-50 hidden items-center justify-center p-4" id="nda-modal" aria-hidden="true">
+    <div class="absolute inset-0 bg-ink/75 backdrop-blur-sm" data-nda-close></div>
+    <div class="relative z-10 w-full max-w-[640px] rounded-2xl border border-cyan/15 bg-[#08152A] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.45)]" role="dialog" aria-modal="true" aria-labelledby="nda-title">
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <p class="text-[0.64rem] font-semibold tracking-[0.12em] text-[#5F7897] uppercase">Confidentiality</p>
+                <h2 class="mt-1 font-display text-[1.2rem] font-bold tracking-[-0.02em] text-[#F4FAFF]" id="nda-title">Non-Disclosure Agreement</h2>
+            </div>
+            <button class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-cyan/15 bg-azure/10 text-[#A9C7E6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-nda-close aria-label="Close NDA">
+                <svg class="h-4.5 w-4.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                    <path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+            </button>
+        </div>
+        <div class="mt-4 space-y-3 text-[0.8rem] leading-[1.7] text-[#9AB2CC]">
+            <p>By creating a DeceptiScan account, you agree to keep confidential any non-public information accessed through this system, including scan targets, assessment results, risk indicators, audit records, user data, and internal security findings.</p>
+            <p>You will not disclose, copy, export, or share confidential information except as authorized for legitimate DeceptiScan security analysis and reporting. Access is granted solely for authorized use and may be monitored or revoked.</p>
+            <p>This obligation continues after your account is disabled or removed, to the extent permitted by applicable law and organizational policy.</p>
+        </div>
+        <div class="mt-5 flex justify-end">
+            <button class="inline-flex items-center justify-center rounded-[10px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 py-2.5 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" data-nda-close>Close</button>
+        </div>
+    </div>
+</div>
 
 <p class="mt-7 text-center text-[0.84rem] text-[#8CA3C0]">
     Already have an account?

@@ -1,0 +1,13 @@
+﻿flowchart LR
+    A["Adversary<br/>Arrested phishing suspect<br/>2017, Cauayan City, Isabela"]:::node
+    C["Capability<br/>Fraudulent bank-impersonation emails<br/>Fake banking website<br/>Credential/data harvesting"]:::node
+    I["Infrastructure<br/>Fake banking website/domain<br/>Email delivery channel<br/>Devices/accounts used for phishing"]:::node
+    V["Victim<br/>Unnamed local bank (PH)<br/>and its customers<br/>Banking credentials and personal data"]:::node
+
+    A -->|uses| C
+    C -->|deployed on| I
+    A -->|targets| V
+    I -->|delivers lure to| V
+    C -->|exploits trust of| V
+
+    classDef node fill:#0b2347,stroke:#2fc6f6,color:#eaf6ff,stroke-width:1px;
