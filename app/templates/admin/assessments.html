@@ -111,7 +111,7 @@
                         <th class="px-4 py-3 font-semibold" scope="col">Score</th>
                         <th class="px-4 py-3 font-semibold" scope="col">Signals</th>
                         <th class="px-4 py-3 font-semibold" scope="col">Assessed</th>
-                        <th class="px-5 py-3 text-right font-semibold" scope="col">Report</th>
+                        <th class="px-5 py-3 text-right font-semibold" scope="col">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-cyan/[0.06]" id="assessment-rows">
@@ -147,13 +147,25 @@
                         <td class="px-4 py-3.5 font-display text-[0.9rem] font-bold {% if item.level == 'high' %}text-[#FFB3C2]{% elif item.level == 'medium' %}text-[#FFD79A]{% else %}text-[#9CF4D2]{% endif %}">{{ item.score }}</td>
                         <td class="px-4 py-3.5 text-[0.76rem] text-[#8FA9C6]">{{ item.risk_count }}</td>
                         <td class="px-4 py-3.5 text-[0.72rem] text-[#6F87A6]">{{ item.created_at[:16].replace('T', ' ') }}</td>
-                        <td class="px-5 py-3.5 text-right">
-                            <a class="inline-flex items-center gap-1.5 rounded-lg border border-cyan/15 bg-azure/10 px-2.5 py-1.5 text-[0.68rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.assessment_export', assessment_id=item.assessment_id) }}">
-                                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                                    <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 14.5V16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                </svg>
-                                PDF
-                            </a>
+                        <td class="px-5 py-3.5">
+                            <div class="flex items-center justify-end gap-2">
+                                <a class="inline-flex items-center gap-1.5 rounded-lg border border-cyan/15 bg-azure/10 px-2.5 py-1.5 text-[0.68rem] font-semibold text-[#9DDEF6] transition-colors hover:bg-azure/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.assessment_export', assessment_id=item.assessment_id) }}">
+                                    <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                        <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 14.5V16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-1.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    PDF
+                                </a>
+                                <form method="post" action="{{ url_for('dashboard.delete_assessment_route', assessment_id=item.assessment_id) }}" data-confirm="Delete the assessment for {{ url_info.normalized or item.input }}? This cannot be undone.">
+                                    {{ csrf_field() }}
+                                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                                    <button class="inline-flex items-center gap-1.5 rounded-lg border border-high/25 bg-high/[0.08] px-2.5 py-1.5 text-[0.68rem] font-semibold text-[#FFB3C2] transition-colors hover:bg-high/20 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-high" type="submit">
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                                            <path d="M3.5 5.5h13M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M5.5 5.5l.7 9.2a1 1 0 0 0 1 .9h5.6a1 1 0 0 0 1-.9l.7-9.2M8.3 8.5v4.5M11.7 8.5v4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
                         </td>
                     </tr>
                     {% else %}

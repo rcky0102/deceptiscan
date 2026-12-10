@@ -20,6 +20,7 @@ from app.services.assessment_store import (
     AssessmentStoreError,
     assessment_counts_by_user,
     assessment_stats,
+    delete_assessment,
     empty_stats,
     get_assessment,
     list_assessments,
@@ -288,6 +289,19 @@ def _security_redirect():
     if target.startswith("/admin/security"):
         return redirect(target)
     return redirect(url_for("dashboard.security_logs"))
+
+
+def _assessments_redirect():
+    """Return to the caller's assessment list, preserving any filters."""
+    target = (request.form.get("next") or request.args.get("next") or "").strip()
+    if target.startswith(
+        ("/analyst/assessments", "/admin/assessments", "/assessments")
+    ):
+        return redirect(target)
+    user = _current_user()
+    if _is_admin(user):
+        return redirect(url_for("dashboard.admin_assessments"))
+    return redirect(url_for("dashboard.assessments"))
 
 
 def _admin_guard():
@@ -1186,6 +1200,60 @@ def system_backup_import():
     total = sum(imported.values())
     flash(f"Database backup imported ({total} record(s) restored).", "success")
     return redirect(url_for("dashboard.backup_recovery"))
+
+
+@dashboard_bp.post("/assessments/<assessment_id>/delete")
+def delete_assessment_route(assessment_id):
+    user = _current_user()
+    if not user:
+        return redirect(url_for("auth.login"))
+
+    include_all = _is_admin(user)
+    client = _store_client()
+
+    try:
+        assessment = get_assessment(
+            assessment_id, user["id"], include_all=include_all, client=client
+        )
+    except AssessmentStoreError as exc:
+        current_app.logger.warning(
+            "Could not load assessment %s for deletion: %s", assessment_id, exc
+        )
+        flash("The assessment could not be loaded. Please try again.", "error")
+        return _assessments_redirect()
+
+    if assessment is None:
+        flash("That assessment no longer exists.", "error")
+        return _assessments_redirect()
+
+    try:
+        deleted = delete_assessment(
+            assessment_id, user["id"], include_all=include_all, client=client
+        )
+    except AssessmentStoreError as exc:
+        current_app.logger.warning(
+            "Could not delete assessment %s: %s", assessment_id, exc
+        )
+        flash("The assessment could not be deleted. Please try again.", "error")
+        return _assessments_redirect()
+
+    if not deleted:
+        flash("That assessment no longer exists.", "error")
+        return _assessments_redirect()
+
+    target_name = (assessment.get("url") or {}).get("host") or assessment_id
+    _log_audit(
+        "delete",
+        "assessment",
+        f"deleted the assessment for {target_name}.",
+        actor=user,
+        target_id=assessment_id,
+        target_name=target_name,
+        metadata={"score": assessment.get("score"), "level": assessment.get("level")},
+        client=client,
+    )
+    flash(f"The assessment for {target_name} was deleted.", "success")
+    return _assessments_redirect()
 
 
 @dashboard_bp.get("/assessments/<assessment_id>/export.pdf")

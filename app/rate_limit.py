@@ -23,6 +23,7 @@ RULES: dict[str, tuple[int, int]] = {
     "auth.mfa_cancel": (20, 60),
     "auth.logout": (20, 60),
     "dashboard.analyze_scan": (20, 60),
+    "dashboard.delete_assessment_route": (30, 60),
     "dashboard.update_user_role": (30, 60),
     "dashboard.archive_user": (30, 60),
     "dashboard.restore_user": (30, 60),
