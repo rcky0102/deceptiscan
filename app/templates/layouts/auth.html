@@ -23,7 +23,8 @@
         <div aria-hidden="true" class="pointer-events-none absolute -top-[180px] -right-[100px] h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(8,124,167,0.42),transparent_68%)] blur-[90px]"></div>
         <div aria-hidden="true" class="pointer-events-none absolute -bottom-[220px] -left-[160px] h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(16,43,86,0.8),transparent_70%)] blur-[90px]"></div>
 
-        <div class="relative mx-auto grid min-h-screen w-full max-w-[1228px] grid-cols-1 gap-12 px-4 pt-6 pb-14 sm:px-6 lg:grid-cols-[1.04fr_0.96fr] lg:gap-16 lg:pt-12 lg:pb-[70px]">
+        <div class="relative mx-auto grid min-h-screen w-full {% block shell_width %}max-w-[1228px]{% endblock %} grid-cols-1 gap-12 px-4 pt-6 pb-14 sm:px-6 {% block shell_grid %}lg:grid-cols-[1.04fr_0.96fr] lg:gap-16{% endblock %} lg:pt-12 lg:pb-[70px]">
+            {% block aside %}
             <aside class="hidden lg:flex lg:flex-col {% block aside_vertical %}lg:justify-between{% endblock %}">
 
                 <div class="relative">
@@ -90,10 +91,11 @@
 
             <p class="relative text-[0.7rem] text-[#5F7897]">© 2026 DeceptiScan. Heuristic-based URL risk analysis.</p>
         </aside>
+            {% endblock %}
 
         <main class="flex flex-col">
-            <div class="flex items-center justify-between gap-4">
-                <a class="inline-flex items-center gap-2.5 lg:hidden" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
+            <div class="flex items-center justify-between gap-4 {% block topbar_class %}{% endblock %}">
+                <a class="inline-flex items-center gap-2.5 {% block mobile_brand_visibility %}lg:hidden{% endblock %}" href="{{ url_for('main.home') }}" aria-label="DeceptiScan home">
                     <img class="drop-shadow-[0_0_10px_rgba(47,198,246,0.35)]" src="{{ url_for('static', filename='images/DS-Logo.png') }}" alt="" width="34" height="34">
                     <span class="font-display text-[1.1rem] font-extrabold tracking-[-0.03em] text-[#F2FAFF]">Decepti<span class="text-cyan">Scan</span></span>
                 </a>
@@ -105,8 +107,8 @@
                 </a>
             </div>
 
-            <div class="flex flex-1 justify-center py-10">
-                <div class="relative my-auto w-full overflow-hidden rounded-[26px] border border-cyan/15 bg-[radial-gradient(600px_300px_at_90%_-10%,rgba(8,124,167,0.28),transparent_65%),linear-gradient(160deg,rgba(16,43,86,0.66),rgba(5,13,29,0.94))] p-6 shadow-card backdrop-blur-xl sm:p-8">
+            <div class="flex flex-1 justify-center {% block card_wrap_padding %}py-10{% endblock %}">
+                <div class="relative my-auto w-full overflow-hidden rounded-[26px] border border-cyan/15 bg-[radial-gradient(600px_300px_at_90%_-10%,rgba(8,124,167,0.28),transparent_65%),linear-gradient(160deg,rgba(16,43,86,0.66),rgba(5,13,29,0.94))] {% block card_padding %}p-6 sm:p-8{% endblock %} shadow-card backdrop-blur-xl {% block card_extra %}{% endblock %}">
                     <span aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan/80 to-transparent"></span>
                     {% block content %}{% endblock %}
                 </div>

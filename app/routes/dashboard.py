@@ -185,28 +185,61 @@ def _render_assessments(user, template, *, include_all):
     search = (request.args.get("q") or "").strip() or None
     if level not in _LEVELS:
         level = None
+    sort = (request.args.get("sort") or "newest").strip().lower()
+    if sort not in {"newest", "oldest", "score_desc", "score_asc"}:
+        sort = "newest"
+    try:
+        page = int(request.args.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        per_page = int(request.args.get("per_page", "10"))
+    except (TypeError, ValueError):
+        per_page = 10
+    per_page = max(5, min(per_page, 50))
+    page = max(1, page)
 
     store_error = None
     items = []
     stats = empty_stats()
     owners = {}
+    total = 0
+    pages = 1
 
     try:
         client = _store_client()
-        items = list_assessments(
+        all_items = list_assessments(
             user["id"],
             include_all=include_all,
             level=level,
             search=search,
-            limit=200,
+            limit=1000,
             client=client,
         )
+        if sort == "oldest":
+            all_items.sort(key=lambda item: (item.get("created_at") or ""))
+        elif sort == "score_desc":
+            all_items.sort(key=lambda item: (-(item.get("score") or 0), item.get("created_at") or ""), reverse=False)
+        elif sort == "score_asc":
+            all_items.sort(key=lambda item: ((item.get("score") or 0), item.get("created_at") or ""))
+        else:
+            all_items.sort(key=lambda item: (item.get("created_at") or ""), reverse=True)
+
+        total = len(all_items)
+        pages = max(1, (total + per_page - 1) // per_page)
+        page = min(page, pages)
+        start = (page - 1) * per_page
+        items = all_items[start : start + per_page]
+
         stats = assessment_stats(user["id"], include_all=include_all, client=client)
         if include_all:
             owners = _assessment_owners(client)
     except AssessmentStoreError as exc:
         current_app.logger.warning("Could not load assessments: %s", exc)
         store_error = str(exc)
+
+    page_start = ((page - 1) * per_page + 1) if total else 0
+    page_end = min(page * per_page, total)
 
     return render_template(
         template,
@@ -215,6 +248,13 @@ def _render_assessments(user, template, *, include_all):
         stats=stats,
         active_level=level,
         search=search or "",
+        sort=sort,
+        page=page,
+        pages=pages,
+        per_page=per_page,
+        total_filtered=total,
+        page_start=page_start,
+        page_end=page_end,
         store_error=store_error,
         owners=owners,
     )
