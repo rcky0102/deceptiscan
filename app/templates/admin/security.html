@@ -75,35 +75,43 @@
             </span>
         </div>
 
-        <form class="flex flex-wrap items-end gap-2 border-b border-cyan/[0.08] px-5 py-4" method="get" action="{{ url_for('dashboard.security_logs') }}" role="search">
-            <label class="min-w-[180px] flex-1" for="security-search">
+        <form class="flex w-full flex-nowrap items-end gap-2 border-b border-cyan/[0.08] px-5 py-4" method="get" action="{{ url_for('dashboard.security_logs') }}" role="search">
+            <label class="min-w-0" style="flex:2 1 0%" for="security-search">
                 <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Search</span>
-                <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-search" name="q" type="search" value="{{ search }}" placeholder="Email, description, actor, or IP…" autocomplete="off">
+                <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-search" name="q" type="search" value="{{ search }}" placeholder="Email, description, actor, or IP..." autocomplete="off">
             </label>
-            <label for="security-type">
+            <label class="min-w-0" style="flex:1 1 0%" for="security-type">
                 <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Event</span>
-                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-type" name="type">
+                <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-type" name="type">
                     <option value="" {% if not active_type %}selected{% endif %}>All events</option>
                     {% for value, label in event_labels.items() %}
                     <option value="{{ value }}" {% if active_type == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
             </label>
-            <label for="security-severity">
+            <label class="min-w-0" style="flex:0.8 1 0%" for="security-severity">
                 <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Severity</span>
-                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-severity" name="severity">
+                <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-severity" name="severity">
                     <option value="" {% if not active_severity %}selected{% endif %}>All severities</option>
                     <option value="critical" {% if active_severity == 'critical' %}selected{% endif %}>Critical</option>
                     <option value="warning" {% if active_severity == 'warning' %}selected{% endif %}>Warning</option>
                     <option value="info" {% if active_severity == 'info' %}selected{% endif %}>Info</option>
                 </select>
             </label>
-            <label for="security-status">
-                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Account status</span>
-                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-status" name="status">
+            <label class="min-w-0" style="flex:0.9 1 0%" for="security-status">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Account</span>
+                <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-status" name="status">
                     <option value="" {% if not active_status %}selected{% endif %}>All accounts</option>
                     <option value="enabled" {% if active_status == 'enabled' %}selected{% endif %}>Enabled</option>
                     <option value="disabled" {% if active_status == 'disabled' %}selected{% endif %}>Disabled</option>
+                </select>
+            </label>
+            <label class="min-w-0" style="flex:0.6 1 0%" for="security-per-page">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Per page</span>
+                <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="security-per-page" name="per_page">
+                    {% for n in [10, 25, 50, 100] %}
+                    <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
+                    {% endfor %}
                 </select>
             </label>
             <button class="h-9 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
@@ -213,13 +221,13 @@
             {% if pages > 1 %}
             <div class="flex items-center gap-2">
                 {% if page > 1 %}
-                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, status=active_status or None, page=page - 1) }}">Previous</a>
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, status=active_status or None, per_page=per_page, page=page - 1) }}">Previous</a>
                 {% else %}
                 <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Previous</span>
                 {% endif %}
                 <span class="font-mono text-[0.68rem] text-[#6F87A6]">Page {{ page }} of {{ pages }}</span>
                 {% if page < pages %}
-                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, status=active_status or None, page=page + 1) }}">Next</a>
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.security_logs', q=search or None, type=active_type or None, severity=active_severity or None, status=active_status or None, per_page=per_page, page=page + 1) }}">Next</a>
                 {% else %}
                 <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Next</span>
                 {% endif %}

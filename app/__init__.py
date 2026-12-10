@@ -58,18 +58,44 @@ def create_app(config_object=None):
     @app.context_processor
     def inject_security_alerts():
         user = session.get("user")
-        if not user or user.get("role") != "admin":
-            return {"security_alert_count": 0}
+        if not user:
+            return {
+                "security_alert_count": 0,
+                "notifications": [],
+                "notification_count": 0,
+            }
 
         try:
             from app.services.auth_service import supabase_for_session
+            from app.services.notification_store import build_notifications
             from app.services.security_store import unread_alert_count
 
             client = supabase_for_session(session)
+            if client is None:
+                return {
+                    "security_alert_count": 0,
+                    "notifications": [],
+                    "notification_count": 0,
+                }
+
+            alerts = 0
+            if user.get("role") == "admin":
+                try:
+                    alerts = unread_alert_count(client=client)
+                except Exception:
+                    alerts = 0
+
+            feed = build_notifications(user, client=client)
             return {
-                "security_alert_count": unread_alert_count(client=client)
+                "security_alert_count": alerts,
+                "notifications": feed["items"],
+                "notification_count": feed["count"],
             }
         except Exception:
-            return {"security_alert_count": 0}
+            return {
+                "security_alert_count": 0,
+                "notifications": [],
+                "notification_count": 0,
+            }
 
     return app

@@ -62,41 +62,39 @@
                 </div>
             </div>
 
-            <form class="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_180px_140px_auto_auto] lg:items-end" method="get" action="{{ url_for('dashboard.assessments') }}" id="assessments-filter-form">
-                <div>
-                    <label class="field-label" for="assessment-search">Search</label>
-                    <input class="field-input" id="assessment-search" name="q" type="search" placeholder="Search URL or domain" value="{{ search }}">
-                </div>
-                <div>
-                    <label class="field-label" for="assessment-level">Risk level</label>
-                    <select class="field-select" id="assessment-level" name="level">
+            <form class="mt-4 flex w-full flex-nowrap items-end gap-2" method="get" action="{{ url_for('dashboard.assessments') }}" id="assessments-filter-form">
+                <label class="min-w-0" style="flex:2 1 0%" for="assessment-search">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Search</span>
+                    <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-search" name="q" type="search" placeholder="Search URL or domain..." value="{{ search }}" autocomplete="off">
+                </label>
+                <label class="min-w-0" style="flex:1 1 0%" for="assessment-level">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Risk level</span>
+                    <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-level" name="level">
                         <option value="" {% if not active_level %}selected{% endif %}>All levels</option>
                         <option value="high" {% if active_level == 'high' %}selected{% endif %}>High</option>
                         <option value="medium" {% if active_level == 'medium' %}selected{% endif %}>Medium</option>
                         <option value="low" {% if active_level == 'low' %}selected{% endif %}>Low</option>
                     </select>
-                </div>
-                <div>
-                    <label class="field-label" for="assessment-sort">Sort by</label>
-                    <select class="field-select" id="assessment-sort" name="sort">
+                </label>
+                <label class="min-w-0" style="flex:1 1 0%" for="assessment-sort">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Sort by</span>
+                    <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-sort" name="sort">
                         <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option>
                         <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
                         <option value="score_desc" {% if sort == 'score_desc' %}selected{% endif %}>Score: high to low</option>
                         <option value="score_asc" {% if sort == 'score_asc' %}selected{% endif %}>Score: low to high</option>
                     </select>
-                </div>
-                <div>
-                    <label class="field-label" for="assessment-per-page">Per page</label>
-                    <select class="field-select" id="assessment-per-page" name="per_page">
+                </label>
+                <label class="min-w-0" style="flex:0.7 1 0%" for="assessment-per-page">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Per page</span>
+                    <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-per-page" name="per_page">
                         {% for n in [10, 20, 30, 50] %}
                         <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
                         {% endfor %}
                     </select>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button class="inline-flex items-center justify-center rounded-[10px] border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 py-2.5 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="submit">Apply</button>
-                    <a class="inline-flex items-center justify-center rounded-[10px] border border-cyan/20 bg-azure/10 px-4 py-2.5 text-[0.8rem] font-semibold text-[#DFF6FF] transition-colors hover:bg-azure/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" href="{{ url_for('dashboard.assessments') }}" id="assessments-reset">Reset</a>
-                </div>
+                </label>
+                <button class="h-9 shrink-0 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
+                <a class="inline-flex h-9 shrink-0 items-center rounded-lg border border-cyan/15 px-3 text-[0.78rem] font-medium text-[#8FA9C6] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.assessments') }}" id="assessments-reset">Reset</a>
             </form>
         </div>
 

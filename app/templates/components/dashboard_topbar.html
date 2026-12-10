@@ -34,13 +34,62 @@
         </label>
         {% endif %}
 
-        <button class="relative grid h-9 w-9 place-items-center rounded-lg border border-cyan/10 bg-azure/10 text-[#8FA9C6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" type="button" aria-label="Notifications">
-            <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                <path d="M10 18.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-            <span class="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-high shadow-[0_0_6px_rgba(255,95,126,0.9)]" aria-hidden="true"></span>
-        </button>
+        <div class="relative">
+            <button class="relative grid h-9 w-9 place-items-center rounded-lg border border-cyan/10 bg-azure/10 text-[#8FA9C6] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" id="notification-toggle" type="button" aria-controls="notification-menu" aria-expanded="false" aria-haspopup="true" aria-label="Notifications{% if notification_count %} ({{ notification_count }} new){% endif %}">
+                <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                    <path d="M10 18.5a2.2 2.2 0 0 0 4 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                </svg>
+                {% if notification_count %}
+                <span class="absolute -top-1.5 -right-1.5 grid h-4 min-w-4 place-items-center rounded-full border border-high/40 bg-high px-1 font-mono text-[0.56rem] font-bold leading-none text-white shadow-[0_0_8px_rgba(255,95,126,0.9)]">{{ notification_count if notification_count < 10 else '9+' }}</span>
+                {% endif %}
+            </button>
+
+            <div class="absolute right-0 top-full z-50 mt-2 hidden w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-cyan/15 bg-[#040D1E]/[0.98] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-xl" id="notification-menu" role="menu" aria-labelledby="notification-toggle">
+                <div class="flex items-center justify-between gap-2 border-b border-cyan/10 px-4 py-3">
+                    <p class="font-display text-[0.82rem] font-semibold text-[#F4FAFF]">Notifications</p>
+                    {% if notification_count %}
+                    <span class="rounded-full border border-high/25 bg-high/10 px-2 py-0.5 font-mono text-[0.58rem] font-semibold text-[#FFB3C2]">{{ notification_count }} new</span>
+                    {% else %}
+                    <span class="rounded-full border border-cyan/15 bg-azure/10 px-2 py-0.5 font-mono text-[0.58rem] font-semibold text-[#8FA9C6]">Up to date</span>
+                    {% endif %}
+                </div>
+                <div class="max-h-[22rem] overflow-y-auto">
+                    {% for n in notifications %}
+                    <a class="flex items-start gap-3 border-b border-cyan/[0.06] px-4 py-3 transition-colors hover:bg-azure/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan" href="{% if n.kind == 'high_scan' %}{% if user.role == 'admin' %}{{ url_for('dashboard.admin_assessments') }}{% else %}{{ url_for('dashboard.assessments') }}{% endif %}{% else %}{{ url_for('dashboard.security_logs') }}{% endif %}" role="menuitem">
+                        <span class="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border {% if n.severity == 'critical' %}border-high/25 bg-high/10 text-high{% else %}border-medium/25 bg-medium/10 text-medium{% endif %}" aria-hidden="true">
+                            {% if n.kind == 'lockout' %}
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
+                                <rect x="5" y="10.5" width="14" height="9" rx="1.8" stroke="currentColor" stroke-width="1.6"/>
+                                <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                            </svg>
+                            {% else %}
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none">
+                                <path d="M12 3.5 19 6v5.2c0 4.2-2.8 7.6-7 9.3-4.2-1.7-7-5.1-7-9.3V6l7-2.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                                <path d="M12 8.3v3.4M12 15.1v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                            </svg>
+                            {% endif %}
+                        </span>
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-start justify-between gap-2">
+                                <span class="text-[0.78rem] font-semibold text-[#EAF5FF]">{{ n.title }}</span>
+                                <span class="shrink-0 whitespace-nowrap text-[0.62rem] text-[#5F7897]">{{ n.time_label }}</span>
+                            </span>
+                            <span class="mt-0.5 block text-[0.72rem] leading-[1.5] text-[#93A9C6]">{{ n.message }}</span>
+                        </span>
+                    </a>
+                    {% else %}
+                    <div class="px-4 py-10 text-center">
+                        <p class="text-[0.8rem] font-medium text-[#8FA9C6]">You’re all caught up.</p>
+                        <p class="mt-1 text-[0.7rem] leading-[1.5] text-[#5F7897]">High-risk scans and account lockouts will appear here.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="border-t border-cyan/10 px-4 py-2.5">
+                    <a class="text-[0.72rem] font-semibold text-[#8FE9FF] transition-colors hover:text-cyan-soft" href="{% if user.role == 'admin' %}{{ url_for('dashboard.admin_assessments') }}{% else %}{{ url_for('dashboard.assessments') }}{% endif %}">View recent assessments →</a>
+                </div>
+            </div>
+        </div>
 
         <div class="relative border-l border-cyan/10 pl-2 sm:pl-3">
             <button class="flex items-center gap-2.5 rounded-xl border border-transparent px-1.5 py-1.5 text-left transition-colors hover:border-cyan/15 hover:bg-azure/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan" id="user-menu-toggle" type="button" aria-controls="user-menu" aria-expanded="false" aria-haspopup="menu">

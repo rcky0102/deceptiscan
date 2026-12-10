@@ -161,12 +161,22 @@
         userMenuToggle.setAttribute("aria-expanded", "false");
     };
 
+    const notificationToggle = document.getElementById("notification-toggle");
+    const notificationMenu = document.getElementById("notification-menu");
+
+    const closeNotificationMenu = () => {
+        if (!notificationMenu || !notificationToggle) return;
+        notificationMenu.classList.add("hidden");
+        notificationToggle.setAttribute("aria-expanded", "false");
+    };
+
     if (userMenu && userMenuToggle) {
         userMenuToggle.addEventListener("click", (event) => {
             event.stopPropagation();
             const open = userMenu.classList.contains("hidden");
             userMenu.classList.toggle("hidden", !open);
             userMenuToggle.setAttribute("aria-expanded", String(open));
+            if (open) closeNotificationMenu();
         });
 
         document.addEventListener("click", (event) => {
@@ -175,6 +185,25 @@
                 !userMenuToggle.contains(event.target)
             ) {
                 closeUserMenu();
+            }
+        });
+    }
+
+    if (notificationMenu && notificationToggle) {
+        notificationToggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const open = notificationMenu.classList.contains("hidden");
+            notificationMenu.classList.toggle("hidden", !open);
+            notificationToggle.setAttribute("aria-expanded", String(open));
+            if (open) closeUserMenu();
+        });
+
+        document.addEventListener("click", (event) => {
+            if (
+                !notificationMenu.contains(event.target) &&
+                !notificationToggle.contains(event.target)
+            ) {
+                closeNotificationMenu();
             }
         });
     }
@@ -208,6 +237,7 @@
     document.addEventListener("keydown", (event) => {
         if (event.key !== "Escape") return;
         closeUserMenu();
+        closeNotificationMenu();
         if (logoutDialog && !logoutDialog.classList.contains("hidden")) {
             closeLogoutDialog();
         }

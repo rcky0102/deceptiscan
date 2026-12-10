@@ -371,17 +371,23 @@ def users():
             continue
         filtered.append(profile)
 
+    try:
+        per_page = int(request.args.get("per_page", str(_USERS_PER_PAGE)))
+    except (TypeError, ValueError):
+        per_page = _USERS_PER_PAGE
+    per_page = max(10, min(per_page, 100))
+
     total_filtered = len(filtered)
-    pages = max(1, (total_filtered + _USERS_PER_PAGE - 1) // _USERS_PER_PAGE)
+    pages = max(1, (total_filtered + per_page - 1) // per_page)
     try:
         page = int(request.args.get("page", "1"))
     except (TypeError, ValueError):
         page = 1
     page = max(1, min(page, pages))
 
-    start = (page - 1) * _USERS_PER_PAGE
+    start = (page - 1) * per_page
     rows = []
-    for profile in filtered[start : start + _USERS_PER_PAGE]:
+    for profile in filtered[start : start + per_page]:
         entry = activity.get(profile.id or "", {})
         rows.append(
             {
@@ -407,6 +413,7 @@ def users():
         active_status=status,
         page=page,
         pages=pages,
+        per_page=per_page,
         page_start=page_start,
         page_end=page_end,
         total_filtered=total_filtered,
@@ -746,15 +753,20 @@ def audit_log():
         page = int(request.args.get("page", "1"))
     except (TypeError, ValueError):
         page = 1
+    try:
+        per_page = int(request.args.get("per_page", "25"))
+    except (TypeError, ValueError):
+        per_page = 25
+    per_page = max(10, min(per_page, 100))
 
     events = []
-    result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": 25}
+    result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": per_page}
     audit_error = None
 
     try:
         result = event_page(
             page=page,
-            per_page=25,
+            per_page=per_page,
             category=category,
             search=search or None,
             client=_store_client(),
@@ -804,9 +816,14 @@ def security_logs():
         page = int(request.args.get("page", "1"))
     except (TypeError, ValueError):
         page = 1
+    try:
+        per_page = int(request.args.get("per_page", "25"))
+    except (TypeError, ValueError):
+        per_page = 25
+    per_page = max(10, min(per_page, 100))
 
     client = _store_client()
-    result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": 25}
+    result = {"items": [], "total": 0, "page": 1, "pages": 1, "per_page": per_page}
     security_error = None
 
     profiles = {}
@@ -838,7 +855,7 @@ def security_logs():
     try:
         result = security_event_page(
             page=page,
-            per_page=25,
+            per_page=per_page,
             event_type=event_type,
             severity=severity,
             search=search or None,

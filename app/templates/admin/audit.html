@@ -48,17 +48,25 @@
             </span>
         </div>
 
-        <form class="flex flex-wrap items-end gap-2 border-b border-cyan/[0.08] px-5 py-4" method="get" action="{{ url_for('dashboard.audit_log') }}" role="search">
-            <label class="min-w-[180px] flex-1" for="audit-search">
+        <form class="flex w-full flex-nowrap items-end gap-2 border-b border-cyan/[0.08] px-5 py-4" method="get" action="{{ url_for('dashboard.audit_log') }}" role="search">
+            <label class="min-w-0" style="flex:2 1 0%" for="audit-search">
                 <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Search</span>
-                <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-search" name="q" type="search" value="{{ search }}" placeholder="Actor, action, description, or target…" autocomplete="off">
+                <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-search" name="q" type="search" value="{{ search }}" placeholder="Actor, action, description, or target..." autocomplete="off">
             </label>
-            <label for="audit-category">
+            <label class="min-w-0" style="flex:1 1 0%" for="audit-category">
                 <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Category</span>
-                <select class="h-9 rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-category" name="category">
+                <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-category" name="category">
                     <option value="" {% if not active_category %}selected{% endif %}>All activity</option>
                     {% for value, label in category_labels.items() %}
                     <option value="{{ value }}" {% if active_category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="min-w-0" style="flex:0.7 1 0%" for="audit-per-page">
+                <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Per page</span>
+                <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="audit-per-page" name="per_page">
+                    {% for n in [10, 25, 50, 100] %}
+                    <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
                     {% endfor %}
                 </select>
             </label>
@@ -122,13 +130,13 @@
             {% if pages > 1 %}
             <div class="flex items-center gap-2">
                 {% if page > 1 %}
-                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log', q=search or None, category=active_category or None, page=page - 1) }}">Previous</a>
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log', q=search or None, category=active_category or None, per_page=per_page, page=page - 1) }}">Previous</a>
                 {% else %}
                 <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Previous</span>
                 {% endif %}
                 <span class="font-mono text-[0.68rem] text-[#6F87A6]">Page {{ page }} of {{ pages }}</span>
                 {% if page < pages %}
-                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log', q=search or None, category=active_category or None, page=page + 1) }}">Next</a>
+                <a class="rounded-lg border border-cyan/15 px-3 py-1.5 text-[0.72rem] font-medium text-[#C9DDF4] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.audit_log', q=search or None, category=active_category or None, per_page=per_page, page=page + 1) }}">Next</a>
                 {% else %}
                 <span class="cursor-not-allowed rounded-lg border border-cyan/10 px-3 py-1.5 text-[0.72rem] font-medium text-[#5F7897]">Next</span>
                 {% endif %}

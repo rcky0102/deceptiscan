@@ -51,17 +51,54 @@
     </div>
 
     <section class="overflow-hidden rounded-2xl border border-cyan/10 bg-gradient-to-br from-navy/30 to-[#061124]/60" aria-labelledby="all-assessments-title">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-cyan/10 px-5 py-4">
-            <div>
-                <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="all-assessments-title">All workspace assessments</h2>
-                <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Filter with the search box or the risk tabs</p>
+        <div class="border-b border-cyan/10 px-5 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 class="font-display text-[0.98rem] font-semibold text-[#EAF5FF]" id="all-assessments-title">All workspace assessments</h2>
+                    <p class="mt-0.5 text-[0.7rem] text-[#6F87A6]">Search, filter, and review workspace scan history.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5" aria-label="Filter by risk level">
+                    <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if not active_level %}border-cyan/25 bg-azure/20 text-[#DFF6FF]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', q=search or None, sort=sort, per_page=per_page) }}">All</a>
+                    <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if active_level == 'high' %}border-high/35 bg-high/15 text-[#FFB3C2]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', level='high', q=search or None, sort=sort, per_page=per_page) }}">High</a>
+                    <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if active_level == 'medium' %}border-medium/35 bg-medium/15 text-[#FFD79A]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', level='medium', q=search or None, sort=sort, per_page=per_page) }}">Medium</a>
+                    <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if active_level == 'low' %}border-low/35 bg-low/15 text-[#9CF4D2]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', level='low', q=search or None, sort=sort, per_page=per_page) }}">Low</a>
+                </div>
             </div>
-            <div class="flex flex-wrap items-center gap-1.5" aria-label="Filter by risk level">
-                <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if not active_level %}border-cyan/25 bg-azure/20 text-[#DFF6FF]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments') }}">All</a>
-                <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if active_level == 'high' %}border-high/35 bg-high/15 text-[#FFB3C2]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', level='high') }}">High</a>
-                <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if active_level == 'medium' %}border-medium/35 bg-medium/15 text-[#FFD79A]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', level='medium') }}">Medium</a>
-                <a class="rounded-full border px-3 py-1.5 text-[0.68rem] font-semibold transition-colors {% if active_level == 'low' %}border-low/35 bg-low/15 text-[#9CF4D2]{% else %}border-cyan/10 text-[#8FA9C6] hover:bg-azure/10 hover:text-white{% endif %}" href="{{ url_for('dashboard.admin_assessments', level='low') }}">Low</a>
-            </div>
+
+            <form class="mt-4 flex w-full flex-nowrap items-end gap-2" method="get" action="{{ url_for('dashboard.admin_assessments') }}" id="assessments-filter-form">
+                <label class="min-w-0" style="flex:2 1 0%" for="assessment-search">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Search</span>
+                    <input class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition placeholder:text-[#5E7593] focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-search" name="q" type="search" placeholder="Search URL or domain..." value="{{ search }}" autocomplete="off">
+                </label>
+                <label class="min-w-0" style="flex:1 1 0%" for="assessment-level">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Risk level</span>
+                    <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-level" name="level">
+                        <option value="" {% if not active_level %}selected{% endif %}>All levels</option>
+                        <option value="high" {% if active_level == 'high' %}selected{% endif %}>High</option>
+                        <option value="medium" {% if active_level == 'medium' %}selected{% endif %}>Medium</option>
+                        <option value="low" {% if active_level == 'low' %}selected{% endif %}>Low</option>
+                    </select>
+                </label>
+                <label class="min-w-0" style="flex:1 1 0%" for="assessment-sort">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Sort by</span>
+                    <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-sort" name="sort">
+                        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option>
+                        <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+                        <option value="score_desc" {% if sort == 'score_desc' %}selected{% endif %}>Score: high to low</option>
+                        <option value="score_asc" {% if sort == 'score_asc' %}selected{% endif %}>Score: low to high</option>
+                    </select>
+                </label>
+                <label class="min-w-0" style="flex:0.7 1 0%" for="assessment-per-page">
+                    <span class="mb-1 block text-[0.62rem] font-semibold tracking-[0.1em] text-[#5F7897] uppercase">Per page</span>
+                    <select class="h-9 w-full rounded-lg border border-cyan/10 bg-[#061125]/60 px-3 text-[0.8rem] text-[#EAF6FF] outline-none transition focus:border-cyan/40 focus:ring-2 focus:ring-azure/15" id="assessment-per-page" name="per_page">
+                        {% for n in [10, 20, 30, 50] %}
+                        <option value="{{ n }}" {% if per_page == n %}selected{% endif %}>{{ n }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button class="h-9 shrink-0 rounded-lg border border-cyan-soft/35 bg-gradient-to-br from-[#0B5E8F] via-azure to-[#12A7CE] px-4 text-[0.8rem] font-semibold text-[#F4FCFF] transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan active:translate-y-0" type="submit">Apply</button>
+                <a class="inline-flex h-9 shrink-0 items-center rounded-lg border border-cyan/15 px-3 text-[0.78rem] font-medium text-[#8FA9C6] transition-colors hover:bg-azure/10 hover:text-white" href="{{ url_for('dashboard.admin_assessments') }}" id="assessments-reset">Reset</a>
+            </form>
         </div>
 
         <div class="overflow-x-auto">
@@ -81,7 +118,7 @@
                     {% for item in assessments %}
                     {% set url_info = item.url or {} %}
                     {% set owner = owners.get(item.user_id or '', '') %}
-                    <tr class="transition-colors hover:bg-azure/[0.06]" data-search="{{ (url_info.normalized or item.input) ~ ' ' ~ item.level ~ ' ' ~ (url_info.registered_domain or '') ~ ' ' ~ owner }}">
+                    <tr class="transition-colors hover:bg-azure/[0.06]">
                         <td class="px-5 py-3.5">
                             <div class="flex items-center gap-2.5">
                                 <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-cyan/10 bg-azure/10 text-[#5A8FB0]">
@@ -119,15 +156,34 @@
                             </a>
                         </td>
                     </tr>
-                    {% endfor %}
-                    <tr class="{% if assessments %}hidden{% endif %}" id="empty-row">
+                    {% else %}
+                    <tr>
                         <td class="px-5 py-12 text-center text-[0.82rem] text-[#6F87A6]" colspan="7">
-                            No assessments yet. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.admin_scan') }}">Run the first scan</a>.
+                            No assessments found. <a class="font-medium text-[#8FE9FF] hover:text-cyan-soft" href="{{ url_for('dashboard.admin_scan') }}">Run a scan</a> or adjust your filters.
                         </td>
                     </tr>
+                    {% endfor %}
                 </tbody>
             </table>
         </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-cyan/10 px-5 py-4">
+            <p class="text-[0.72rem] text-[#6F87A6]">
+                {% if total_filtered %}Showing {{ page_start }}-{{ page_end }} of {{ total_filtered }}{% else %}No results{% endif %}
+            </p>
+            <div class="flex items-center gap-2">
+                {% set prev_page = page - 1 %}
+                {% set next_page = page + 1 %}
+                <a class="inline-flex items-center rounded-lg border px-3 py-1.5 text-[0.72rem] font-semibold transition-colors {% if page <= 1 %}pointer-events-none border-cyan/10 text-[#52657F]{% else %}border-cyan/15 bg-azure/10 text-[#DFF6FF] hover:bg-azure/20{% endif %}" href="{{ url_for('dashboard.admin_assessments', q=search or None, level=active_level, sort=sort, per_page=per_page, page=prev_page) }}">Previous</a>
+                <span class="text-[0.72rem] text-[#8FA9C6]">Page {{ page }} of {{ pages }}</span>
+                <a class="inline-flex items-center rounded-lg border px-3 py-1.5 text-[0.72rem] font-semibold transition-colors {% if page >= pages %}pointer-events-none border-cyan/10 text-[#52657F]{% else %}border-cyan/15 bg-azure/10 text-[#DFF6FF] hover:bg-azure/20{% endif %}" href="{{ url_for('dashboard.admin_assessments', q=search or None, level=active_level, sort=sort, per_page=per_page, page=next_page) }}">Next</a>
+            </div>
+        </div>
     </section>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/assessments.js') }}" defer></script>
 {% endblock %}
